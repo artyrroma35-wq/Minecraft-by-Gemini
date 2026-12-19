@@ -1,0 +1,66 @@
+{
+  "name": "minecraft",
+  "description": "3D Minecraft voxel sandbox in the browser built with Three.js WebGPU/WebGL2 TSL, Vibrant Visuals sky/water optics, 3-channel RGB colored block lighting, 8K PBR+POM textures with KTX2/Basis GPU transcoding, Rust Ultra Canary v1.1 WASM, 26 articulated Blender .glb models, 44 lossless FLAC tracks, 4-neighbor Smooth Lighting, Web Workers, and WebSocket multiplayer.",
+  "private": true,
+  "version": "4.1.0",
+  "license": "MIT",
+  "homepage": "https://minecraft-by-neon.ai.studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/artyrroma35-wq/Minecraft-by-Neon.git"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist server.js",
+    "lint": "tsc --noEmit && eslint firestore.rules",
+    "typecheck": "tsc --noEmit",
+    "lint:rules": "eslint firestore.rules",
+    "test": "tsx --test firestore.rules.test.ts server.test.ts src/game/*.test.ts src/engine/*.test.ts src/engine/systems/*.test.ts src/middleware/*.test.ts src/services/*.test.ts",
+    "bench": "tsx scripts/bench.ts",
+    "check": "npm run lint && npm run lint:rules && npm test && npm run build",
+    "check:all": "tsx scripts/check-project.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^3.10.0",
+    "dotenv": "^17.2.3",
+    "drizzle-orm": "^0.45.4",
+    "express": "^4.21.2",
+    "firebase-admin": "^14.5.1",
+    "pg": "^8.23.1",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/express": "^4.17.21",
+    "@types/google.maps": "^3.67.0",
+    "@types/node": "^22.14.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
+    "@vis.gl/react-google-maps": "^1.10.2",
+    "@vitejs/plugin-react": "^6.1.1",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.15.0",
+    "firebase": "^13.4.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "tailwindcss": "^4.3.3",
+    "three": "^0.187.0",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "entities": {
+    "CloudRoom": {
+      "title": "CloudRoom",
+      "description": "A user-owned persistent Minecraft cloud world room with synchronized seed.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "description": "Unique uppercase room code within the user's private namespace."
+        },
+        "seed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "pattern": "^[A-Za-z0-9_\\- ]+$",
+          "description": "Deterministic world generation seed for this cloud world."
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the room owner (must match path userId)."
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Display name of the room owner."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "User room visibility preference flag (still strictly private to hostUid in Firestore)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest room activity."
+        }
+      },
+      "required": [
+        "roomId",
+        "seed",
+        "hostUid",
+        "hostName",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Live 3D presence and checkpoint pose state for the room owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID matching both userId and playerId."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Player display name."
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Avatar shirt and map pin hex color."
+        },
+        "dimension": {
+          "type": "string",
+          "enum": ["overworld", "nether", "end"],
+          "description": "Current dimension the player is in."
+        },
+        "x": {
+          "type": "number",
+          "description": "World X coordinate."
+        },
+        "y": {
+          "type": "number",
+          "description": "World Y coordinate."
+        },
+        "z": {
+          "type": "number",
+          "description": "World Z coordinate."
+        },
+        "yaw": {
+          "type": "number",
+          "description": "Horizontal look yaw in radians."
+        },
+        "pitch": {
+          "type": "number",
+          "description": "Vertical look pitch in radians."
+        },
+        "heldItem": {
+          "type": "number",
+          "description": "BlockId currently held in main hand (-1 if empty)."
+        },
+        "swinging": {
+          "type": "boolean",
+          "description": "Whether the player is swinging their tool or weapon."
+        },
+        "gliding": {
+          "type": "boolean",
+          "description": "Whether the player is gliding with Elytra."
+        },
+        "sneaking": {
+          "type": "boolean",
+          "description": "Whether the player is sneaking."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last pose checkpoint."
+        }
+      },
+      "required": [
+        "uid",
+        "roomId",
+        "name",
+        "color",
+        "dimension",
+        "x",
+        "y",
+        "z",
+        "yaw",
+        "pitch",
+        "heldItem",
+        "swinging",
+        "gliding",
+        "sneaking",
+        "updatedAt"
+      ]
+    },
+    "RoomBlockDelta": {
+      "title": "RoomBlockDelta",
+      "description": "Persistent voxel block placement or destruction owned by the room owner.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable UID of the owner who created/edited this block."
+        },
+        "dimension": {
+          "type": "string",
+          "enum": ["overworld", "nether", "end"],
+          "description": "Dimension where the block resides (indexed for per-dimension hydration)."
+        },
+        "x": {
+          "type": "number",
+          "description": "Integer block X coordinate."
+        },
+        "y": {
+          "type": "number",
+          "description": "Integer block Y coordinate (1..63)."
+        },
+        "z": {
+          "type": "number",
+          "description": "Integer block Z coordinate."
+        },
+        "blockId": {
+          "type": "number",
+          "description": "Voxel BlockId value (0..255)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the block edit."
+        }
+      },
+      "required": [
+        "roomId",
+        "authorUid",
+        "dimension",
+        "x",
+        "y",
+        "z",
+        "blockId",
+        "updatedAt"
+      ]
+    },
+    "RoomChatMessage": {
+      "title": "RoomChatMessage",
+      "description": "An immutable persistent chat or system event message owned by the user.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_\\-]+$",
+          "description": "Parent room ID."
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the message owner."
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Display name of the sender."
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Sender tag color."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Message text content."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["player", "system"],
+          "description": "Message category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was sent."
+        }
+      },
+      "required": [
+        "roomId",
+        "senderUid",
+        "senderName",
+        "color",
+        "text",
+        "kind",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/CloudRoom" },
+      "description": "Owner-scoped cloud room metadata and synchronized world seed."
+    },
+    "/users/{userId}/rooms/{roomId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Owner's own live 3D presence and pose checkpoint inside their room."
+    },
+    "/users/{userId}/rooms/{roomId}/blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/RoomBlockDelta" },
+      "description": "Owner's persistent voxel block edits inside their room, queried per dimension."
+    },
+    "/users/{userId}/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomChatMessage" },
+      "description": "Owner's immutable chat and event log messages inside their room."
+    }
+  }
+}

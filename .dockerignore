@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.git/
+.github/
+.playwright-cli/
+.aistudio/
+docs/
+canary-rust/
+scripts/
+*.log
+*.test.ts
+src/**/*.test.ts
+.env
+.env.*
+!.env.example
+*.pem
+*.key

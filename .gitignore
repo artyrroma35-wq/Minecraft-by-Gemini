@@ -1,0 +1,34 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+tsconfig.tsbuildinfo
+
+# Environment & Secrets (never commit real credentials)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*service-account*.json
+*serviceAccount*.json
+*credentials*.json
+google-services-secret*.json
+
+# Local tool caches & browser verification artifacts
+.playwright-cli/
+.gmp_cache/
+.vercel/
+.cache/
+public/assets/aistudio/
+local/
+canary-rust/target/
+
