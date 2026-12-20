@@ -24,6 +24,7 @@ import type { DimensionId } from '../game/world';
 import type { BrewingAction } from '../components/BrewingModal';
 import { persistCloudWaypoint } from '../services/cloudSavesApi';
 import { evaluateGeminiDecision } from '../services/geminiDecisions';
+import { mineAiRuntime } from '../services/mineAiEngine';
 
 export function useAppGameHandlers(ctx: any) {
   const {
@@ -193,6 +194,46 @@ export function useAppGameHandlers(ctx: any) {
       if (lower === '/mineai') {
         if (document.pointerLockElement) document.exitPointerLock?.();
         setMineAiOpen(true);
+        return;
+      }
+      if (lower === '/companion' || lower.startsWith('/companion ')) {
+        const arg = lower.replace('/companion', '').trim() || 'spawn';
+        const engine = engineRef.current;
+        if (!engine) return;
+        const mapMode: Record<string, 'follow' | 'combat' | 'build' | 'gather' | 'explore' | 'idle'> = {
+          follow: 'follow',
+          guard: 'combat',
+          combat: 'combat',
+          build: 'build',
+          gather: 'gather',
+          explore: 'explore',
+          idle: 'idle',
+          stop: 'idle',
+        };
+        if (arg === 'hide' || arg === 'dismiss' || arg === 'off') {
+          engine.dismissMineAiCompanion();
+          engine.notifyDecision('Напарник MineAI скрыт', '[MineAI] 3D-напарник отозван.');
+        } else if (arg === 'spawn' || arg === 'show' || arg === 'on') {
+          engine.spawnMineAiCompanion();
+          engine.notifyDecision('Напарник MineAI призван', '[MineAI] 3D-напарник рядом и следует за вами.');
+        } else if (mapMode[arg]) {
+          engine.setMineAiCompanionMode(mapMode[arg]);
+          engine.notifyDecision(
+            `MineAI: режим ${mapMode[arg]}`,
+            `[MineAI] Режим 3D-напарника переключён: ${mapMode[arg]}.`,
+          );
+        } else {
+          engine.notifyDecision(
+            'Использование: /companion [spawn|follow|guard|build|gather|explore|idle|hide]',
+          );
+        }
+        const status = engine.getMineAiCompanionStatus();
+        mineAiRuntime.setCompanionState({
+          spawned: status.spawned,
+          mode: status.mode,
+          position: status.position,
+          lastActionLabel: status.spawned ? `Режим: ${status.mode}` : 'Скрыт',
+        });
         return;
       }
       if (lower === '/director') {

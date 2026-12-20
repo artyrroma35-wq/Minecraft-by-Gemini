@@ -2,6 +2,25 @@
 
 Все значимые изменения проекта **Minecraft by Gemini** документируются в этом файле.
 
+## [5.0.0] — 2026-12-20 (Этап 1 v5: Rust V2.0 WASM · Ядро 1.21.4+ · MineAI v1.0 AGI)
+
+> **🚀 Релиз `v5.0.0` (Этап 1 дорожной карты v5)!** Внедрён **Rust V2.0 WASM (`mc_canary.wasm`, `ABI 20000` + обратная совместимость с `V1.5 ABI 15000`)** с чистой симуляцией жидкостей и 3D A*-навигацией, чистое доменное ядро контента **Minecraft 1.21.4+** (Бледный сад, Скрипун, Залы испытаний, Булава, Автоверстак), полноценный **MineAI v1.0 AGI** (3D-напарник на A*, серверный планировщик `gemini-helium` с function calling, семантическая векторная память `gemini-embedding-2` + локальный lexical-индекс, живой голосовой мост `gemini-4-live` 16→24 кГц PCM) и **40 слэш-команд** (добавлена `/companion`). **Этап 2 (`v5.1.0`)**: Рендер V3 (объёмный туман, динамические тени, 3D-волны) и Мультиплеер 2.0 (общие миры Realms, синхронизация мобов и пространственный голос).
+
+### Rust V2.0 WASM (`canary-rust/crates/mc_wasm/src/v20_compute.rs`, `src/game/fluidSimV2.ts`)
+- **Чисто-Rust симулятор жидкостей (`32×32×32`)**: гравитационные водопады, дальность растекания (вода 7, лава 3/6 в Незере), реакции воды и лавы (`Cobblestone`, `Obsidian`, `Stone`), экспорт дельт `rust_v20_fluid_*`.
+- **Чисто-Rust 3D A*-поиск пути (`32×32×32`)**: учёт проходимости/лавы/обрывов, безопасный шаг ±1, упакованный буфер путевых точек `rust_v20_nav_*` / `rust_v20_path_*`.
+- **Безопасность памяти и ABI**: `#![forbid(unsafe_code)]`, `rust_v20_abi_version() -> 20_000` при сохранении `canary_version() -> 15_000`; релизный бинарник `public/wasm/mc_canary.wasm` (**543 КБ**), **216/216 Rust-тестов**.
+
+### Контент Minecraft 1.21.4+ (`src/game/content1214.ts`, `src/game/content1214.test.ts`)
+- Палитра **Бледного сада (Pale Garden)** и ИИ-пара **Сердце Скрипуна ↔ Скрипун** (замирание в конусе зрения игрока, урон через сердце).
+- Волновой спавнер **Залов испытаний (Trial Chambers)** и награды Хранилища (`Heavy Core`).
+- Кривая сокрушающего удара **Булавы (Mace)** со сбросом урона от падения и **Автоверстак (Crafter)** (сетка 3×3, 9-битная маска отключённых слотов, триггер по фронту редстоуна).
+
+### MineAI v1.0 AGI (`src/game/mineAiCompanion.ts`, `src/server/mineAiService.ts`, `src/engine/systems/mineAiCompanionSystem.ts`, `src/components/MineAiModal.tsx`)
+- **3D-напарник**: артикулированный воксельный `THREE.Group` с парящим кристаллом, сменой цвета ядра по режиму (`idle` / `follow` / `gather` / `build` / `combat` / `explore`), навигацией по **Rust V2.0 A*** и командой `/companion`.
+- **Серверный шлюз `@google/genai` (честные ошибки при отсутствии `GEMINI_API_KEY`, без подделки ответов)**: `POST /api/mineai/plan` (`gemini-helium` Interactions API + 9 типизированных инструментов), `POST /api/mineai/embed` (`gemini-embedding-2`), `WS /ws/mineai-live` (`gemini-4-live`, голос `Zephyr`, 16→24 кГц PCM).
+- **4-вкладочная студия Obsidian Craft** (`Напарник и План`, `Живой голос`, `Память и AGI`, `Симулятор`) без `backdrop-filter`, с раздельным хранением `gemini_embedding_2` и `local_lexical` векторов.
+
 ## [4.5.0] — 2026-12-19 (Ремастер · Minecraft 1.21.2 · Rust V1.5 Stable · V2 Security)
 
 > **⚡ Ремастер `v4.5.0`!** Выполнена декомпозиция всех модулей больше 1000 строк в `src/` и `canary-rust/`, подключён **Rust V1.5 Stable (`mc_canary.wasm` ABI `15000`)** с 18 новыми compute-экспортами (`worldgen`, `tex`, `glb`, `sim`), переработан **классический пиксельный HUD Minecraft Java 1.21.2**, включён `strict: true` в TypeScript, обновлены `Dockerfile` / `package.json` (`node server.ts`, Node `>=22.18.0`), внедрён двухконтурный `public/sw.js` (`stale-while-revalidate` для ~49 МБ медиа), поддержка `VITE_ASSETS_BASE_URL` и усиленная безопасность **V2 Security**.
@@ -11,6 +30,12 @@
 - **Устойчивость 16K/8K PBR**: в `texPbrLoader.ts` добавлены `try/finally` для гарантированного освобождения `ImageBitmap`, защита от unhandled promise rejections при параллельной загрузке и корректный фоллбэк при недоступности квадрантов.
 - **Rust WASM & Lifecycle**: проверка границ буфера перед `mem.set()` в `parseGlbModelV15()`, защита `onProgress` после `dispose()` в `UltraModelSystem`, удаление неиспользуемого импорта `Timestamp` в `multiplayerClient.ts`.
 - **UI и брендинг**: убрана вспышка `512 PBR · 0/26 GLB` на экране загрузки (теперь стартует с `16K PBR`), префикс скриншотов синхронизирован на `minecraft-gemini-*` в TS и Rust (`debugHud.ts` / `debug_hud.rs`).
+
+### Оптимизация рендера без потери качества и полная верификация Rust/QA
+- **Пул общих PBR-материалов (`src/engine/systems/ultraModels.ts`)**: 26 моделей `.glb` переведены на канонический кэш `Map<string, THREE.MeshStandardMaterial>` (**338 → ~13 общих материалов**), добавлен расчёт `boundingSphere` для frustum culling и отключены тени для эмиссивных мешей; очистка происходит однократно при `dispose()`.
+- **Точные метрики кадра (`src/engine/postProcessing.ts`)**: в `ShaderPostPipeline.render()` добавлен сброс `renderer.info.reset()` при `autoReset` — устранено фантомное накопление счётчиков (`3 551 draw calls / 6 413 830 tris` → реальные покадровые **`155–276 draw calls / 258 087–456 615 tris`** на 61 чанке).
+- **Сглаживание Software WebGL (`src/engine/minecraftEngineParts/methods07.ts`)**: пауза простоя `140 мс` на экране меню (`80 мс` в игре) только для программного WebGL; аппаратные GPU не затрагиваются.
+- **Тесты и сборка Rust + браузерный QA**: установлено окружение `rustc 1.100.1` / `cargo 1.100.1` / `wasm32-unknown-unknown`; пройдены **213/213** тестов Rust (все 9 крейтов), собран релизный `mc_wasm.wasm` (**533 КБ**), пройдены **260/260** TS/Node/WASM/rules тестов (**473 теста суммарно**) и полный проход в headless Chromium (`Загрузка → Главное меню → HUD → F3 → Пауза`, **0 ошибок приложения**).
 
 ## [4.1.0] — 2026-12-18 (Подземелья, Алхимия, Иссушитель и Чистое Ядро)
 

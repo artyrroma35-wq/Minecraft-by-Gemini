@@ -11,6 +11,7 @@ pub mod glb_loader;
 pub mod live_logic;
 pub mod live_mesher;
 pub mod v15_compute;
+pub mod v20_compute;
 
 include!("lib_parts/part_01.rs");
 include!("lib_parts/part_02.rs");

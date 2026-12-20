@@ -543,14 +543,14 @@ export function RustCanaryModal({
       <header className="shrink-0 bg-[#121214] border-b-4 border-[#050506] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="bg-[#8f1d1d] border-2 border-[#050506] shadow-[inset_2px_2px_0_#c93b3b] px-2 py-0.5 font-pixel text-xs text-[#fff4f4] shrink-0">
-            V1.5
+            V2.0
           </div>
           <div className="min-w-0">
             <h2 className="font-pixel text-sm sm:text-base tracking-wider text-[#f5f5f2] truncate">
-              RUST V1.5 STABLE
+              RUST V2.0 COMPUTE &amp; V1.5 STABLE
             </h2>
             <p className="font-mono text-[10px] sm:text-[11px] font-bold text-[#a2a2aa] truncate">
-              mc_canary.wasm · ABI {kernel ? kernel.version() : 15000} · 10 КРЕЙТОВ · WORLDGEN · TEX · GLB · SIM
+              mc_canary.wasm · V2.0 ABI 20000 (FLUID + A*) · V1.5 ABI {kernel ? kernel.version() : 15000} · 10 КРЕЙТОВ
             </p>
           </div>
         </div>

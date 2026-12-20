@@ -34,6 +34,7 @@ let authModPromise: Promise<typeof import('./src/middleware/auth.ts')> | null = 
 let usersDbModPromise: Promise<typeof import('./src/db/users.ts')> | null = null;
 let worldsDbModPromise: Promise<typeof import('./src/db/worlds.ts')> | null = null;
 let decisionsModPromise: Promise<typeof import('./src/server/decisionsService.ts')> | null = null;
+let mineAiModPromise: Promise<typeof import('./src/server/mineAiService.ts')> | null = null;
 
 function getAuthMod() {
   return (authModPromise ??= import('./src/middleware/auth.ts'));
@@ -46,6 +47,9 @@ function getWorldsDbMod() {
 }
 function getDecisionsMod() {
   return (decisionsModPromise ??= import('./src/server/decisionsService.ts'));
+}
+function getMineAiMod() {
+  return (mineAiModPromise ??= import('./src/server/mineAiService.ts'));
 }
 
 const requireAuthLazy: express.RequestHandler = (req, res, next) => {
@@ -232,6 +236,58 @@ export async function createMinecraftServer(options: CreateServerOptions = {}) {
         }
         console.error('Error in POST /api/decisions/evaluate:', err instanceof Error ? err.message : 'unknown');
         return res.status(500).json({ error: 'Failed to evaluate Gemini Decision request' });
+      }
+    },
+  );
+
+  // Server-side MineAI v1.0 AGI planner (`gemini-helium` Interactions API + function calling)
+  app.post(
+    '/api/mineai/plan',
+    decisionsApiLimiter.middleware,
+    decisionsJsonParser,
+    async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      if (!isAllowedRequestOrigin(req)) {
+        return res.status(403).json({ error: 'Forbidden origin' });
+      }
+      try {
+        const { executeMineAiPlan, parseMineAiPlanBody } = await getMineAiMod();
+        const body = parseMineAiPlanBody(req.body);
+        const plan = await executeMineAiPlan(body);
+        return res.json(plan);
+      } catch (err: unknown) {
+        const { MineAiApiError } = await getMineAiMod();
+        if (err instanceof MineAiApiError) {
+          return res.status(err.statusCode).json({ error: err.message, code: err.code });
+        }
+        console.error('Error in POST /api/mineai/plan:', err instanceof Error ? err.message : 'unknown');
+        return res.status(500).json({ error: 'Failed to generate MineAI GoalPlan' });
+      }
+    },
+  );
+
+  // Server-side MineAI semantic memory embeddings (`gemini-embedding-2`)
+  app.post(
+    '/api/mineai/embed',
+    decisionsApiLimiter.middleware,
+    decisionsJsonParser,
+    async (req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      if (!isAllowedRequestOrigin(req)) {
+        return res.status(403).json({ error: 'Forbidden origin' });
+      }
+      try {
+        const { executeMineAiEmbed } = await getMineAiMod();
+        const body = req.body && typeof req.body === 'object' ? (req.body as { text?: unknown }) : {};
+        const result = await executeMineAiEmbed(body.text);
+        return res.json(result);
+      } catch (err: unknown) {
+        const { MineAiApiError } = await getMineAiMod();
+        if (err instanceof MineAiApiError) {
+          return res.status(err.statusCode).json({ error: err.message, code: err.code });
+        }
+        console.error('Error in POST /api/mineai/embed:', err instanceof Error ? err.message : 'unknown');
+        return res.status(500).json({ error: 'Failed to compute MineAI embedding' });
       }
     },
   );
@@ -653,27 +709,59 @@ export async function createMinecraftServer(options: CreateServerOptions = {}) {
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({
-    server,
-    path: '/ws',
+    noServer: true,
     maxPayload: WS_MAX_PAYLOAD_BYTES,
-    verifyClient: (info, callback) => {
-      if (!isAllowedRequestOrigin(info.req)) {
-        callback(false, 403, 'Forbidden origin');
+  });
+  const wssLive = new WebSocketServer({
+    noServer: true,
+    maxPayload: 300_000,
+  });
+
+  server.on('upgrade', (req, socket, head) => {
+    const pathname = (() => {
+      try {
+        return new URL(req.url || '/', 'http://localhost').pathname;
+      } catch {
+        return '';
+      }
+    })();
+
+    if (pathname === '/ws/mineai-live') {
+      if (!isAllowedRequestOrigin(req)) {
+        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+        socket.destroy();
         return;
       }
-      // Behind a single trusted reverse proxy (trust proxy = 1), take the right-most appended hop
-      // so clients cannot spoof X-Forwarded-For prefixes to bypass per-IP limits.
-      const xffParts = typeof info.req.headers['x-forwarded-for'] === 'string'
-        ? info.req.headers['x-forwarded-for'].split(',').map((s) => s.trim()).filter(Boolean)
+      wssLive.handleUpgrade(req, socket, head, (ws) => {
+        void getMineAiMod()
+          .then(({ attachMineAiLiveBridge }) => attachMineAiLiveBridge(ws))
+          .catch(() => {
+            try { ws.close(1011, 'MINEAI_INIT_FAILED'); } catch { /* ignore */ }
+          });
+      });
+      return;
+    }
+
+    if (pathname === '/ws') {
+      if (!isAllowedRequestOrigin(req)) {
+        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+      const xffParts = typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',').map((s) => s.trim()).filter(Boolean)
         : [];
-      const ip = (xffParts[xffParts.length - 1] || info.req.socket?.remoteAddress || 'unknown').slice(0, 64);
+      const ip = (xffParts[xffParts.length - 1] || req.socket?.remoteAddress || 'unknown').slice(0, 64);
       const count = wsConnectionsByIp.get(ip) ?? 0;
       if (count >= WS_MAX_CONNECTIONS_PER_IP) {
-        callback(false, 429, 'Too many connections');
+        socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
+        socket.destroy();
         return;
       }
-      callback(true);
-    },
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit('connection', ws, req);
+      });
+    }
   });
 
   wss.on('connection', (ws, req) => {
@@ -886,13 +974,22 @@ export async function createMinecraftServer(options: CreateServerOptions = {}) {
         ws.terminate();
       }
     }
+    for (const ws of wssLive.clients) {
+      try {
+        ws.close(1001, 'Server shutting down');
+      } catch {
+        ws.terminate();
+      }
+    }
     await new Promise<void>((resolve) => {
-      wss.close(() => {
-        if (server.listening) {
-          server.close(() => resolve());
-        } else {
-          resolve();
-        }
+      wssLive.close(() => {
+        wss.close(() => {
+          if (server.listening) {
+            server.close(() => resolve());
+          } else {
+            resolve();
+          }
+        });
       });
     });
   };

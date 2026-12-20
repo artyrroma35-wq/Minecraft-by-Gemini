@@ -639,6 +639,7 @@ export function stepImpl_8_2(
       peacefulMode,
       this.gameRules.doMobSpawning,
     );
+    this.companion.update(dt);
     const mobListener = {
       x: this.player.x,
       y: this.player.y + PLAYER_EYE_HEIGHT,

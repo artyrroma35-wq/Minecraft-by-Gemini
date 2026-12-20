@@ -50,7 +50,7 @@ export function AppOverlays({ ctx }: { ctx: any }) {
     handleAddWaypoint, handleAddWaypointAt, handleRemoveWaypoint, handleClearTrackedWaypoint,
     handleTeleport, handleConnectMultiplayer, handleDisconnectMultiplayer, handleTeleportToPlayer,
     handleGiveCreativeItem, handleRespawn, handleRespawnWithDeathPin, handleOpenGeminiDecisions,
-    handleOpenMineAi, handleExecuteMineAiSignal, handleExecuteDecisionAction, runLiveDecisionPulse, getMinimapData, setGeoExplorerOpen, buildLiveDecisionTelemetry, handleRecordDecision, handleCaptureDecisionSnapshot, handleApplyDirectorAction,
+    handleOpenMineAi, handleExecuteMineAiSignal, handleCompanionAction, handleExecutePlanStep, handleExecuteDecisionAction, runLiveDecisionPulse, getMinimapData, setGeoExplorerOpen, buildLiveDecisionTelemetry, handleRecordDecision, handleCaptureDecisionSnapshot, handleApplyDirectorAction,
     handleApplyDecisionAction, handleCloseDecisionModal, handleChangeDecisionMode,
     handleToggleAutoDirector, handleToggleChatShield, handleLaunchRustSeed, handleSelectServiceToken,
     backupCurrentWorldToCloud, setHud, hudRef, setServiceTokens,
@@ -784,6 +784,8 @@ export function AppOverlays({ ctx }: { ctx: any }) {
             isPlaying={hud.appState !== 'title'}
             telemetry={buildLiveDecisionTelemetry()}
             onExecuteSignal={handleExecuteMineAiSignal}
+            onCompanionAction={handleCompanionAction}
+            onExecutePlanStep={handleExecutePlanStep}
             onOpenGeminiDecisions={() => {
               setMineAiOpen(false);
               handleOpenGeminiDecisions('world_director');

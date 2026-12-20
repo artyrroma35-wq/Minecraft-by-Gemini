@@ -238,7 +238,7 @@ export const TitleScreen = memo(function TitleScreen({
                 onClick={onOpenRustCanary}
                 className="mc-btn py-2.5 px-2 font-pixel text-[11px] sm:text-xs tracking-wide cursor-pointer whitespace-nowrap"
               >
-                Rust V1.5
+                Rust V2.0
               </button>
             )}
             {onOpenMineAi && (
@@ -247,9 +247,9 @@ export const TitleScreen = memo(function TitleScreen({
                 data-testid="title-mineai-btn"
                 onClick={onOpenMineAi}
                 className="mc-btn-primary py-2.5 px-2 font-pixel text-[11px] sm:text-xs tracking-wide cursor-pointer whitespace-nowrap"
-                title="MineAI v0.1 — тизер и фундамент проактивного ИИ мира"
+                title="MineAI v1.0 AGI — 3D-напарник, планировщик задач, живой голос и память"
               >
-                MineAI v0.1
+                MineAI v1.0
               </button>
             )}
           </div>
@@ -327,7 +327,7 @@ export const TitleScreen = memo(function TitleScreen({
 
       {/* Classic Minecraft Java Edition bottom corners */}
       <div className="relative z-10 w-full flex items-center justify-between text-[11px] sm:text-xs text-white/90 font-mono-num mc-text-shadow shrink-0 pt-2">
-        <span>Minecraft 1.21.2 · v4.5.0 · Rust V1.5 Stable</span>
+        <span>Minecraft 1.21.4+ · v5.0.0 · Rust V2.0 · MineAI v1.0</span>
         <span className="hidden sm:inline text-white/80">
           WASD Ходьба · Пробел Прыжок · E Инвентарь · F3 Отладка · Esc Пауза
         </span>

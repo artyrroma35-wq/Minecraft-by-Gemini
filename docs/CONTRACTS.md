@@ -1,4 +1,4 @@
-# Minecraft by Neon — Module Contracts & Architecture Boundaries
+# Minecraft by Gemini — Module Contracts & Architecture Boundaries
 
 Этот документ фиксирует контракты между слоями проекта, инварианты данных и границы зависимостей. Все новые подсистемы, PR и рефакторинги должны соблюдать описанные здесь контракты.
 
@@ -32,7 +32,10 @@
 | `physics.ts` | AABB-физика игрока, блоки (лёд, сено, паутина, кровать), элитры | `stepPlayerPhysics`, `blockIntersectsPlayer`, `isPlayerTouchingLava`, `PLAYER_EYE_HEIGHT` |
 | `mobAi.ts` | Чистое ИИ-руление мобов (обрывы/лава, паника, стрейф, взгляд) | `isStepSafeForMob`, `computePanicFleeYaw`, `computeRangedStrafeVelocityInto`, `accumulateMobSeparation`, `computeEyeContactPitch` |
 | `ultraAssets.ts` | Каталоги 16K квадрантных / 8K PBR+POM текстур, KTX2/Basis, 26 `.glb` (547.8K tris) и 44 FLAC | `ULTRA_16K_ATLAS_URLS`, `ULTRA_8K_ATLAS_URLS`, `ULTRA_3D_MODELS`, `ULTRA_FLAC_SOUNDS`, `resolvePbrQuadrantUrls`, `resolveTargetPbrAtlasSize` |
-| `mineAi.ts` | Чистое ядро проактивного ИИ MineAI v0.1 Foundation | `MINEAI_VERSION`, `evaluateMineAiProactiveSignals`, `computeMineAiPlaystyle`, `recordMineAiMemoryEvent`, `shouldSurfaceProactiveToast`, `MINEAI_FOUNDATION_PILLARS`, `MINEAI_SCENARIO_PRESETS` |
+| `mineAi.ts` | Ядро проактивного ИИ MineAI (`0.1.0-foundation` совместимость) | `MINEAI_VERSION`, `evaluateMineAiProactiveSignals`, `computeMineAiPlaystyle`, `recordMineAiMemoryEvent`, `shouldSurfaceProactiveToast`, `MINEAI_FOUNDATION_PILLARS`, `MINEAI_SCENARIO_PRESETS` |
+| `mineAiCompanion.ts` | Ядро MineAI v1.0 AGI (стейт-машина напарника, GoalPlan, семантическая память) | `MINEAI_AGI_VERSION`, `validateCompanionToolCall`, `buildLocalCompanionPlan`, `cancelGoalPlan`, `computeLocalLexicalVector`, `addSemanticMemory`, `searchSemanticMemories` |
+| `content1214.ts` | Контент Minecraft 1.21.4+ (Бледный сад, Скрипун, Залы испытаний, Булава, Автоверстак) | `isEntityObservedByPlayer`, `stepCreakingState`, `strikeCreakingHeart`, `computeMaceAttack` |
+| `fluidSimV2.ts` | Адаптер Rust V2.0 WASM (`ABI 20000`) с TS-фолбэком | `RUST_V20_ABI_EXPECTED`, `getRustV20Status`, `computeSafePathV20`, `runRustFluidPatchV20` |
 | `dungeons.ts` | Процедурные подземные склепы, сокровищницы и алтари | `getDungeonCryptForChunk`, `carveUndergroundCryptInChunk`, `findNearestDungeonCrypt`, `generateCryptVaultLoot` |
 | `brewing.ts` | Алхимия, 12 рецептов зелий и цикл Варочной стойки | `BREWING_RECIPES`, `findBrewingRecipe`, `tickBrewingStand`, `refuelBrewingStand`, `serializeBrewingStands` |
 | `witherBoss.ts` | Двухфазные правила босса Иссушителя (300 HP) и Т-ритуал | `WITHER_MAX_HP`, `getWitherPhase`, `computeWitherIncomingDamage`, `buildWitherSkullVolley`, `detectWitherSummonPattern` |
@@ -66,9 +69,9 @@
 
 ---
 
-## 4. 21 изолированная подсистема движка (`src/engine/systems/*`)
+## 4. 22 изолированные подсистемы движка (`src/engine/systems/*`)
 
-`MinecraftEngine.ts` выступает координатором цикла кадра и сцены, делегируя доменную логику в 21 модуль:
+`MinecraftEngine.ts` выступает координатором цикла кадра и сцены, делегируя доменную логику в 22 модуля:
 
 1. `inputBindingSystem.ts` — привязка клавиатуры, мыши, Pointer Lock, сенсорного управления и гарантированная очистка слушателей (`bind` / `unbind`).
 2. `blockInteractionSystem.ts` — вся логика ПКМ: взаимодействие с блоками (включая Варочную стойку и Алтарь склепа), питьё/метание зелий, Т-ритуал призыва Иссушителя, двери, сундуки, транспорт и установка блоков.
@@ -78,7 +81,7 @@
 6. `mapSampler.ts` — кэшируемая выборка миникарты и полноэкранной карты мира.
 7. `tntSystem.ts` — физика и фитиль активированного ТНТ.
 8. `explosionLightSystem.ts` — кратеры взрывов, цепная детонация ТНТ и динамический цветной RGB-свет ближайших источников.
-9. `chatCommandSystem.ts` — маршрутизация локального/сетевого чата и всех **39 слэш-команд** (включая `/dungeon`, `/wither`, `/brew`, `/mineai`).
+9. `chatCommandSystem.ts` — маршрутизация локального/сетевого чата и всех **40 слэш-команд** (включая `/dungeon`, `/wither`, `/brew`, `/mineai`, `/companion`).
 10. `projectileSystem.ts` — стрелы, огненные шары, черепа Иссушителя и Жемчуг Края (общий пул геометрии).
 11. `vehicleSystem.ts` — лодки на воде и вагонетки на рельсах.
 12. `horseSystem.ts` — верховая езда, заряд прыжка и автоподъём.
@@ -91,6 +94,7 @@
 19. `worldStorage.ts` — `MultiWorldStorage` на IndexedDB с прозрачным fallback, миграцией старых сохранений и локальным экспортом/импортом `.mcworld.json`.
 20. `witherBossSystem.ts` — 3D-щит 2-й фазы Иссушителя (`createWitherArmorShieldMesh`) и обработка Т-ритуала призыва (`tryConsumeWitherSummonRitual`).
 21. `chunkStreamingHelpers.ts` — чистый планировщик бюджета и фрустум-приоритета стриминга чанков для баланса WebGPU и SwiftShader.
+22. `mineAiCompanionSystem.ts` — артикулированный 3D-напарник MineAI v1.0 (`THREE.Group`, Rust V2.0 A* навигация, смена цвета ядра по режиму, `dispose()`).
 
 ---
 
@@ -103,7 +107,7 @@
   - `dist/assets/index-*.js <= 680 KB`
   - отсутствие `vendor-firebase` и `vendor-maps` в `dist/index.html`
   - наличие и валидность `public/manifest.webmanifest`, `public/sw.js` и `public/robots.txt`
-  - синхронность версии (`package.json`, `CHANGELOG.md`, `public/sw.js`, `DebugOverlay.tsx`, `README.md`, `README.en.md`), покрытие всех **39 слэш-команд** из `SLASH_COMMAND_CATALOG` в обоих README и целостность всех локальных ссылок
+  - синхронность версии (`package.json`, `CHANGELOG.md`, `public/sw.js`, `DebugOverlay.tsx`, `README.md`, `README.en.md`), покрытие всех **40 слэш-команд** из `SLASH_COMMAND_CATALOG` в обоих README и целостность всех локальных ссылок
   - отсутствие случайных скриншотов и изображений в `public/`
 
 ---
@@ -111,5 +115,5 @@
 ## 6. Контракт сервера (`server.ts` ↔ `server.test.ts`)
 
 - `createMinecraftServer({ mountFrontend?: boolean })` возвращает `{ app, server, wss, close }` — позволяет запускать живые E2E HTTP/WS тесты на эфемерном порту `0` без конфликта с портом 3000.
-- REST эндпоинты: `GET /api/health` (`{ ok, rooms, activePlayers, uptimeSec }`), `GET /api/rooms`, `GET /api/maps/environment`, `/api/cloud/*`.
-- WebSocket `/ws`: проверка `Origin` (403 для чужих доменов), 30-секундный `ping`/`pong` heartbeat, graceful shutdown по `SIGTERM`/`SIGINT`.
+- REST эндпоинты: `GET /api/health` (`{ ok, rooms, activePlayers, uptimeSec }`), `GET /api/rooms`, `POST /api/mineai/plan` (`gemini-helium`), `POST /api/mineai/embed` (`gemini-embedding-2`), `GET /api/maps/environment`, `/api/cloud/*`.
+- WebSocket маршрутизатор `noServer`: `/ws` (мультиплеер, проверка `Origin`, 30с heartbeat) и `/ws/mineai-live` (двусторонний голосовой мост `gemini-4-live`, 16→24 кГц PCM); graceful shutdown по `SIGTERM`/`SIGINT`.

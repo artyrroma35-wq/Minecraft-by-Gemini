@@ -679,6 +679,7 @@ export function disposeImpl_9_1(this: any): void {
     this.ktx2Basis.dispose();
     this.stopActiveJukebox(false);
     this.mobs.clearAll();
+    this.companion.dispose();
     this.multiplayer?.dispose();
     this.endBoss.dispose();
     this.particleSystem.dispose();

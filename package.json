@@ -1,8 +1,8 @@
 {
   "name": "minecraft",
-  "description": "3D Minecraft 1.21.2 voxel sandbox in the browser built with Three.js WebGPU/WebGL2 TSL, Vibrant Visuals sky/water optics, 3-channel RGB colored block lighting, 16K PBR+POM textures with KTX2/Basis GPU transcoding, Rust V1.5 Stable WASM (ABI 15000), 26 articulated Blender .glb models, 44 lossless FLAC tracks, 4-neighbor Smooth Lighting, Web Workers, and WebSocket multiplayer.",
+  "description": "3D Minecraft 1.21.4+ voxel sandbox in the browser built with Three.js WebGPU/WebGL2 TSL, Vibrant Visuals sky/water optics, 3-channel RGB colored block lighting, 16K PBR+POM textures with KTX2/Basis GPU transcoding, Rust V2.0 WASM (ABI 20000 fluid+A* + V1.5 ABI 15000), MineAI v1.0 AGI 3D companion/planner/voice, 26 articulated Blender .glb models, 44 lossless FLAC tracks, Web Workers, and WebSocket multiplayer.",
   "private": true,
-  "version": "4.5.0",
+  "version": "5.0.0",
   "license": "MIT",
   "homepage": "https://minecraft-by-gemini.ai.studio",
   "repository": {

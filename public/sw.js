@@ -1,5 +1,5 @@
-// Minecraft by Gemini — Offline-ready PWA Service Worker (v4.5.0 Rust V1.5 Stable)
-const CACHE_NAME = 'minecraft-gemini-v4.5.0';
+// Minecraft by Gemini — Offline-ready PWA Service Worker (v5.0.0 Rust V2.0 + MineAI v1.0)
+const CACHE_NAME = 'minecraft-gemini-v5.0.0';
 const MEDIA_CACHE_NAME = 'minecraft-gemini-media-v1';
 const CORE_SHELL = ['/', '/manifest.webmanifest', '/robots.txt'];
 const HEAVY_MEDIA_PREFIXES = ['/assets/audio/', '/assets/models/', '/assets/textures/', '/wasm/'];

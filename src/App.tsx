@@ -69,6 +69,7 @@ import {
 } from './services/geminiDecisions';
 import { createDynamicContract, createInitialQuestState, STORY_QUESTS } from './game/quests';
 import type { MineAiProactiveSignal } from './game/mineAi';
+import type { CompanionMode, MineAiPlanStep } from './game/mineAiCompanion';
 import { mineAiRuntime } from './services/mineAiEngine';
 import { useModalHotkeys } from './hooks/useModalHotkeys';
 import type { BrewingAction } from './components/BrewingModal';
@@ -785,7 +786,8 @@ function MinecraftGameApp() {
         break;
       case 'spawn_ally':
         engine.sendChatOrCommand(`/summon ${intent.mob}`);
-        outcome = `Призван союзник (${intent.mob}).`;
+        engine.setMineAiCompanionMode('combat');
+        outcome = `Призван союзник (${intent.mob}), напарник перешёл в защиту.`;
         break;
       case 'run_gemini_pulse':
         void runLiveDecisionPulseRef.current?.(intent.mode, 'chat', true);
@@ -794,6 +796,102 @@ function MinecraftGameApp() {
     }
     mineAiRuntime.markSignalExecuted(signal, outcome);
     return outcome;
+  }, []);
+
+  const handleCompanionAction = useCallback((action: 'spawn' | 'dismiss' | CompanionMode): string => {
+    const engine = engineRef.current;
+    if (!engine || hudRef.current.appState === 'title') {
+      return 'Запустите мир, чтобы управлять 3D-напарником в сцене.';
+    }
+    let label = '';
+    if (action === 'spawn') {
+      engine.spawnMineAiCompanion();
+      label = '3D-напарник MineAI призван рядом';
+    } else if (action === 'dismiss') {
+      engine.dismissMineAiCompanion();
+      label = '3D-напарник MineAI скрыт';
+    } else {
+      engine.setMineAiCompanionMode(action);
+      label = `Режим напарника: ${action}`;
+    }
+    const status = engine.getMineAiCompanionStatus();
+    mineAiRuntime.setCompanionState({
+      spawned: status.spawned,
+      mode: status.mode,
+      position: status.position,
+      lastActionLabel: label,
+    });
+    return label;
+  }, []);
+
+  const handleExecutePlanStep = useCallback((step: MineAiPlanStep): string => {
+    const engine = engineRef.current;
+    if (!engine || hudRef.current.appState === 'title') {
+      return 'Запустите мир для исполнения шага плана.';
+    }
+    let result = '';
+    switch (step.tool) {
+      case 'move_companion': {
+        const mode = (typeof step.args.mode === 'string' ? step.args.mode : 'follow') as CompanionMode;
+        engine.setMineAiCompanionMode(mode);
+        result = `Напарник переключён в режим ${mode}.`;
+        break;
+      }
+      case 'build_blueprint': {
+        const bp = String(step.args.blueprintId ?? 'tower');
+        engine.setMineAiCompanionMode('build');
+        engine.sendChatOrCommand(`/build ${bp}`);
+        result = `Построен чертёж: ${bp}.`;
+        break;
+      }
+      case 'gather_resource': {
+        const res = String(step.args.resource ?? 'coal');
+        const cnt = Number(step.args.count ?? 8);
+        engine.setMineAiCompanionMode('gather');
+        result = `Напарник отправлен за ресурсом ${res} (×${cnt}).`;
+        break;
+      }
+      case 'combat_protect':
+        engine.setMineAiCompanionMode('combat');
+        result = 'Напарник занял оборонительную позицию рядом.';
+        break;
+      case 'set_weather': {
+        const w = String(step.args.weather ?? 'clear') as 'clear' | 'rain' | 'snow';
+        engine.setWeather(w, true);
+        result = `Погода изменена на ${w}.`;
+        break;
+      }
+      case 'set_time': {
+        const t = String(step.args.preset ?? 'day') as 'dawn' | 'day' | 'sunset' | 'night';
+        engine.setTimeOfDay(t);
+        result = `Время суток установлено: ${t}.`;
+        break;
+      }
+      case 'locate_dungeon':
+        result = engine.locateOrTeleportDungeon(false);
+        break;
+      case 'spawn_ally': {
+        const mob = String(step.args.mob ?? 'wolf');
+        engine.sendChatOrCommand(`/summon ${mob}`);
+        result = `Призван союзник: ${mob}.`;
+        break;
+      }
+      case 'remember_event': {
+        const note = String(step.args.note ?? '').trim();
+        if (note) mineAiRuntime.addSemanticNote(note, { importance: 0.85 });
+        result = note ? `Сохранено в память: ${note}` : 'Пустая заметка пропущена.';
+        break;
+      }
+    }
+    const status = engine.getMineAiCompanionStatus();
+    mineAiRuntime.setCompanionState({
+      spawned: status.spawned,
+      mode: status.mode,
+      position: status.position,
+      lastActionLabel: result,
+    });
+    mineAiRuntime.markPlanStepStatus(step.id, 'done', result);
+    return result;
   }, []);
 
   const buildLiveDecisionTelemetry = useCallback((): RustWorldTelemetry => {
@@ -977,7 +1075,7 @@ function MinecraftGameApp() {
     handlePhotoTimeChange, handlePhotoFovChange, handlePhotoWeatherChange, handleExecutePaletteAction,
     handleOpenWorlds, handleCloseWorlds, handleStartNewWorldFromSlots, handleLoadWorldSlot,
     ...gameHandlers,
-    handleOpenGeminiDecisions, handleOpenMineAi, handleExecuteMineAiSignal, runLiveDecisionPulse, setGeoExplorerOpen, buildLiveDecisionTelemetry, handleRecordDecision, handleCaptureDecisionSnapshot, handleApplyDirectorAction, setHud, hudRef, setServiceTokens,
+    handleOpenGeminiDecisions, handleOpenMineAi, handleExecuteMineAiSignal, handleCompanionAction, handleExecutePlanStep, runLiveDecisionPulse, setGeoExplorerOpen, buildLiveDecisionTelemetry, handleRecordDecision, handleCaptureDecisionSnapshot, handleApplyDirectorAction, setHud, hudRef, setServiceTokens,
   };
 
   return <AppOverlays ctx={overlayCtx} />;

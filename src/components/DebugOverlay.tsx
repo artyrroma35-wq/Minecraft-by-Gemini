@@ -93,16 +93,16 @@ export const DebugOverlay = memo(function DebugOverlay({
   const mineAiStatus =
     typeof window !== 'undefined' ? window.__MINE_AI__?.getStatus() ?? null : null;
   const leftLines: string[] = [
-    `Minecraft 1.21.2 · v4.5.0 Remaster (${hud.mode === 'creative' ? 'Творческий' : 'Выживание'} · ${diffCfg.labelRu})`,
+    `Minecraft 1.21.4+ · v5.0.0 (${hud.mode === 'creative' ? 'Творческий' : 'Выживание'} · ${diffCfg.labelRu})`,
     liveFps > 0
       ? `${liveFps} FPS (${liveMs.toFixed(1)} ms) · ${backendBadge}${perf ? ` · DPR ${perf.pixelRatio.toFixed(2)}` : ''}`
       : `FPS: измерение... · ${backendBadge}`,
     canaryStatus?.ready
-      ? `Rust V1.5 Stable (WASM): ABI ${canaryStatus.version} · тиков: ${canaryStatus.ticks} · чанков: ${canaryStatus.renderedChunks} · wg: ${canaryStatus.v15ChunksGenerated}`
-      : 'Rust V1.5 Stable (WASM): загрузка…',
+      ? `Rust V2.0 WASM: ABI 20000 / ${canaryStatus.version} · тиков: ${canaryStatus.ticks} · чанков: ${canaryStatus.renderedChunks} · wg: ${canaryStatus.v15ChunksGenerated}`
+      : 'Rust V2.0 WASM: загрузка…',
     mineAiStatus
-      ? `MineAI v0.1 Foundation: ${mineAiStatus.autonomy} · стиль: ${mineAiStatus.dominantPlaystyle} · импульсов: ${mineAiStatus.signalCount}`
-      : 'MineAI v0.1 Foundation: инициализация…',
+      ? `MineAI v1.0 AGI: ${mineAiStatus.autonomy} · стиль: ${mineAiStatus.dominantPlaystyle} · импульсов: ${mineAiStatus.signalCount}`
+      : 'MineAI v1.0 AGI: инициализация…',
     `XYZ: ${hud.x.toFixed(1)} / ${hud.y.toFixed(1)} / ${hud.z.toFixed(1)}`,
     `Блок: ${bx} ${by} ${bz} · Чанк: ${chunk.cx}, ${chunk.cz} [${chunk.localX} ${chunk.localZ}]`,
     `Направление: ${hud.facing} (${Math.round(hud.headingDeg)}°) · Камера: ${hud.cameraView === 'third' ? '3-е лицо' : '1-е лицо'} · FOV ${hud.playerSettings.fov}°`,

@@ -79,7 +79,8 @@ export const SLASH_COMMAND_CATALOG: readonly ChatCommandSuggestion[] = [
   { command: '/dungeon', usage: '/dungeon [tp]', description: 'Найти ближайший подземный склеп (или перейти к нему)' },
   { command: '/wither', usage: '/wither', description: 'Пробудить двухфазного босса Иссушителя (300 HP)' },
   { command: '/brew', usage: '/brew', description: 'Открыть Варочную стойку для варки зелий' },
-  { command: '/mineai', usage: '/mineai', description: 'Открыть тизер и фундамент проактивного ИИ (MineAI)' },
+  { command: '/mineai', usage: '/mineai', description: 'Открыть центр MineAI v1.0 (AGI, напарник, голос)' },
+  { command: '/companion', usage: '/companion [spawn|follow|guard|build|gather|explore|idle|hide]', description: 'Управление 3D-напарником MineAI v1.0' },
 ];
 
 /**

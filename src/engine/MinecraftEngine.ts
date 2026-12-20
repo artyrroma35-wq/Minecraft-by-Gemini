@@ -32,6 +32,8 @@ import { RedstoneEngine } from '../game/redstone';
 import { createPlayerAvatarRig, type PlayerAvatarRig } from './playerAvatar';
 import { ExplosionLightSystem } from './systems/explosionLightSystem';
 import { ChatCommandSystem } from './systems/chatCommandSystem';
+import { MineAiCompanionSystem } from './systems/mineAiCompanionSystem';
+import type { CompanionMode } from '../game/mineAiCompanion';
 import { type EnderDragonState } from '../game/endDimension';
 import { EndBossRenderer } from './endBoss';
 import { createCameraFeelState, type DoubleTapState, type TargetMobInfo } from '../game/gameplayPolish';
@@ -114,6 +116,8 @@ export class MinecraftEngine extends MinecraftEngineDelegatesA {
   private readonly sky: SkySystem;
   private readonly sound = new AudioManager();
   private readonly mobs: MobManager;
+  private readonly companion: MineAiCompanionSystem;
+  private readonly _companionPlayerScratch = new THREE.Vector3();
 
   // Sound 2.0 real-time voxel acoustics & living 3D mob voice scheduler
   private acousticProbeAccum = 0.25;
@@ -752,6 +756,28 @@ export class MinecraftEngine extends MinecraftEngineDelegatesA {
     this.player = createInitialPlayerState(spawn.x, spawn.y, spawn.z, spawn.yaw);
     this.mobs = new MobManager(this.scene);
     this.mobs.setVoxelProvider(this.ultraModels);
+    this.companion = new MineAiCompanionSystem({
+      scene: this.scene,
+      getPlayerPosition: () => this._companionPlayerScratch.set(this.player.x, this.player.y, this.player.z),
+      getBlock: (x, y, z) => this.world.getBlock(x, y, z),
+      getGroundY: (x, z, hintY) => {
+        const bx = Math.floor(x);
+        const bz = Math.floor(z);
+        const base = Math.floor(hintY);
+        for (let dy = 3; dy >= -5; dy--) {
+          const y = base + dy;
+          if (y < 1) break;
+          if (
+            isBlockSolid(this.world.getBlock(bx, y - 1, bz)) &&
+            !isBlockSolid(this.world.getBlock(bx, y, bz)) &&
+            !isBlockSolid(this.world.getBlock(bx, y + 1, bz))
+          ) {
+            return y;
+          }
+        }
+        return this.world.getSurfaceHeightAt(x, z) + 1;
+      },
+    });
     this.waypoints = loadWaypoints();
 
     // MultiplayerClient is lazily loaded on first connectMultiplayer() so Firebase SDK stays out of initial boot bundle
@@ -831,6 +857,26 @@ export class MinecraftEngine extends MinecraftEngineDelegatesA {
 
   protected emitHud(immediate: boolean): void {
     return emitHudImpl_9_1.apply(this, arguments as any);
+  }
+
+  spawnMineAiCompanion(): void {
+    this.companion.spawnNearPlayer();
+  }
+
+  dismissMineAiCompanion(): void {
+    this.companion.dismiss();
+  }
+
+  setMineAiCompanionMode(mode: CompanionMode): void {
+    this.companion.setMode(mode);
+  }
+
+  getMineAiCompanionStatus(): { spawned: boolean; mode: CompanionMode; position: { x: number; y: number; z: number } } {
+    return {
+      spawned: this.companion.isSpawned(),
+      mode: this.companion.getMode(),
+      position: this.companion.getPosition(),
+    };
   }
 
   dispose(): void {

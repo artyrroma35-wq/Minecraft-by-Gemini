@@ -1,6 +1,6 @@
 import type { BlueprintId } from '../../game/builderTools';
-import { ALLOWED_IMAGE_MIME, ARCHITECT_BLUEPRINT_META, type BuiltDecisionSpec, COMBAT_ACTIONS, DIRECTOR_ACTIONS, type DecisionEvaluateRequest, type DecisionEvaluateResponse, type DecisionHistoryEntry, type DecisionInputBlock, type DecisionMobKind, type DecisionMode, type DecisionQuestionSpec, type DirectorActionRecommendation, GEMINI_DECISION_MODEL, MAX_IMAGE_BASE64_CHARS, MAX_TEXT_INPUT_CHARS, type NormalizedDecisionAnswer, type RustWorldTelemetry, SCENE_BUILD_BLUEPRINT_MAP, VALID_MODES, type ValidatedDecisionEvaluateRequest, clampNumber, parseDecisionEvaluateBody, sanitizeShortText, sanitizeTelemetry } from './decisionTypes';
-import { buildDecisionSpec, ARCHITECT_LIGHTING_PRESETS } from './decisionSpec';
+import { ALLOWED_IMAGE_MIME, ARCHITECT_BLUEPRINT_META, type BuiltDecisionSpec, COMBAT_ACTIONS, DIRECTOR_ACTIONS, type DecisionEvaluateRequest, type DecisionEvaluateResponse, type DecisionHistoryEntry, type DecisionInputBlock, type DecisionMobKind, type DecisionMode, type DecisionQuestionSpec, type DirectorActionRecommendation, GEMINI_DECISION_MODEL, MAX_IMAGE_BASE64_CHARS, MAX_TEXT_INPUT_CHARS, type NormalizedDecisionAnswer, type RustWorldTelemetry, SCENE_BUILD_BLUEPRINT_MAP, VALID_MODES, type ValidatedDecisionEvaluateRequest, clampNumber, parseDecisionEvaluateBody, sanitizeShortText, sanitizeTelemetry } from './decisionTypes.ts';
+import { buildDecisionSpec, ARCHITECT_LIGHTING_PRESETS } from './decisionSpec.ts';
 
 export function normalizeDecisionResponse(
   mode: DecisionMode,

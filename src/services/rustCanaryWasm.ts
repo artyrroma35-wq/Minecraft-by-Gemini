@@ -258,6 +258,10 @@ export class RustCanaryKernel {
     return this.cachedF32;
   }
 
+  public getRawExports(): RustCanaryExports {
+    return this.raw;
+  }
+
   version(): number {
     return this.raw.canary_version() >>> 0;
   }

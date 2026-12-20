@@ -1,12 +1,12 @@
 # Руководство разработчика (Development Guide)
 
-Пошаговая инструкция по локальной разработке, тестированию, профилированию и развёртыванию **Minecraft by Neon**.
+Пошаговая инструкция по локальной разработке, тестированию, профилированию и развёртыванию **Minecraft by Gemini**.
 
 ---
 
 ## 1. Быстрый старт (локальная разработка)
 
-Требуется **Node.js >= 22.6** (Node 22 LTS).
+Требуется **Node.js >= 22.18.0** (Node 22 LTS).
 
 ```bash
 npm install
@@ -50,15 +50,20 @@ npm run check
 # Отдельные проверки
 npm run typecheck    # Проверка типов TypeScript (tsc --noEmit)
 npm run lint:rules   # Аудит правил безопасности firestore.rules
-npm test             # Все модульные и E2E HTTP/WS тесты (258 тестов)
+npm test             # Все модульные и E2E HTTP/WS тесты (266 TS/WASM тестов)
 npm run bench        # Бенчмарк генерации миров, мешера и миникарты
 npm run build        # Продакшен-сборка Vite 8 / Rolldown
+
+# Rust workspace (216 тестов в 9 крейтах, всего 482 теста)
+cargo test --manifest-path canary-rust/Cargo.toml --workspace
 ```
 
 Запуск одного конкретного тест-файла:
 
 ```bash
 npx tsx --test src/game/mineAi.test.ts
+npx tsx --test src/game/mineAiCompanion.test.ts
+npx tsx --test src/game/content1214.test.ts
 npx tsx --test src/game/ultraAssets.test.ts
 npx tsx --test src/game/dungeons.test.ts
 npx tsx --test src/game/brewing.test.ts
@@ -112,5 +117,6 @@ window.__MINE_AI__.getStatus()
 - `renderDistance`, `graphicsQuality`, `shaderMode`, `pixelRatio`
 
 `window.__MINE_AI__.getStatus()` возвращает:
-- `version`, `autonomy`, `dominantPlaystyle`, `signalCount`, `topSignalTitle`
-- `memoryEvents`, `impulsesEvaluated`, `impulsesExecuted`
+- `version`, `agiVersion`, `autonomy`, `dominantPlaystyle`, `signalCount`, `topSignalTitle`
+- `memoryEvents`, `semanticMemoryCount`, `impulsesEvaluated`, `impulsesExecuted`
+- `companionSpawned`, `companionMode`

@@ -1,4 +1,4 @@
-# Архитектура Minecraft by Neon
+# Архитектура Minecraft by Gemini
 
 Документ описывает устройство рендера, многопоточного мешера, игровой симуляции и фуллстек-сервисов проекта. Строгие инварианты и интерфейсы межмодульного взаимодействия зафиксированы в **[docs/CONTRACTS.md](CONTRACTS.md)**.
 
@@ -10,17 +10,17 @@
 flowchart TB
   subgraph Browser["Браузер (React 19 + Three.js WebGPU / WebGL2 TSL + Rust WASM)"]
     UI["src/App.tsx + src/hooks/useModalHotkeys.ts + ленивые модалки<br/>(HUD, Кодекс Q, Варочная стойка, MineAI Studio, Decision 2, Google UI)"]
-    MineAI["src/services/mineAiEngine.ts + src/game/mineAi.ts<br/>MineAI v0.1 (телеметрия ~1 Гц, память 32, скорер 8 ситуаций)"]
+    MineAI["src/services/mineAiEngine.ts + src/game/mineAiCompanion.ts<br/>MineAI v1.0 AGI (3D-напарник A*, GoalPlan, память 64, голос)"]
     Engine["src/engine/MinecraftEngine.ts<br/>Координатор сцены, физики, данжей, алхимии и кадра"]
-    Subsystems["src/engine/systems/* (21 подсистема)<br/>inputBinding · blockInteraction · terrainMaterials · ultraModels · dropSystem<br/>mapSampler · tntSystem · projectileSystem · vehicleSystem · horseSystem<br/>beaconSystem · campfireJukeboxSystem · endDimensionSystem · worldSimulationSystem<br/>explosionLightSystem · chatCommandSystem · geoMarkers · savePersistence · worldStorage<br/>witherBossSystem · chunkStreamingHelpers"]
+    Subsystems["src/engine/systems/* (22 подсистемы)<br/>mineAiCompanion · inputBinding · blockInteraction · terrainMaterials · ultraModels · dropSystem<br/>mapSampler · tntSystem · projectileSystem · vehicleSystem · horseSystem<br/>beaconSystem · campfireJukeboxSystem · endDimensionSystem · worldSimulationSystem<br/>explosionLightSystem · chatCommandSystem · geoMarkers · savePersistence · worldStorage<br/>witherBossSystem · chunkStreamingHelpers"]
     DH["src/engine/distantHorizons.ts<br/>Многоуровневые LOD-кольца Ultra-Horizon до 512 чанков (8.2 км)"]
     Post["src/engine/postProcessing.ts<br/>Bloom, солнечная корона, подводная оптика, 8-bit дизеринг"]
-    Workers["Пул Web Workers (ChunkWorkerManager) + Rust WASM (mc_canary.wasm)<br/>chunkWorker.ts → chunkMesherCore.ts + mesher/* + RGB lighting.ts<br/>(0 КБ Three.js внутри воркера, приоритет по дистанции и фрустуму)"]
+    Workers["Пул Web Workers (ChunkWorkerManager) + Rust V2.0 WASM (mc_canary.wasm)<br/>chunkWorker.ts → chunkMesherCore.ts + fluidSimV2.ts + RGB lighting.ts<br/>(ABI 20000 fluid+A* + V1.5 ABI 15000, 0 КБ Three.js в воркере)"]
   end
 
   subgraph Backend["Сервер (server.ts — Express + ws)"]
-    API["REST API (/api/health, /api/rooms, /api/decision, /api/cloud/*)"]
-    WS["WebSocket Мультиплеер (/ws)<br/>позы, блоки, чат, 30s heartbeat & graceful shutdown"]
+    API["REST API (/api/health, /api/rooms, /api/mineai/plan, /api/mineai/embed, /api/decision, /api/cloud/*)"]
+    WS["WebSocket (/ws мультиплеер + /ws/mineai-live голос gemini-4-live)<br/>noServer upgrade router, 30s heartbeat & graceful shutdown"]
     Sec["Security Middleware<br/>Rate Limits · Headers · Compression · Firebase Auth"]
   end
 
@@ -77,8 +77,8 @@ sequenceDiagram
 
 | Слой | Каталог | Зависимость от Three.js / DOM | Назначение |
 | --- | --- | --- | --- |
-| **Чистая игровая логика** | `src/game/` | Нет | Генерация мира + 5 пресетов (`world.ts`, `worldPresets.ts`, `worldStructures.ts`, `worldGeoStructures.ts`), процедурные **Подземные склепы** (`dungeons.ts`), **Алхимия и Варочная стойка** (`brewing.ts`), двухфазный **Иссушитель** (`witherBoss.ts`), **Кодекс квестов и контрактов** (`quests.ts`), ядро проактивного ИИ **MineAI v0.1** (`mineAi.ts`), биомы, физика блоков (`physics.ts`), ИИ-руление мобов (`mobAi.ts`), плавность камеры (`gameplayPolish.ts`), 3-канальный цветной RGB-свет (`lighting.ts`), padded halo Greedy Mesher (`chunkMesherCore.ts` + `mesher/*`), оптика воды (`graphicsMath.ts`), каталоги 16K квадрантов / 8K PBR / 547.8K GLB / FLAC (`ultraAssets.ts`), крафт, редстоун, рельсы, 4 уровня сложности, `/gamerule`, 3D-звук (`spatialAudio.ts`), протокол мультиплеера. Покрыта **258 модульными и интеграционными тестами (`node:test`)**. |
-| **Подсистемы 3D-движка** | `src/engine/systems/` | Three.js / WebGPU TSL | 21 изолированная подсистема: ввод (`inputBindingSystem.ts`), ПКМ-взаимодействие и зелья (`blockInteractionSystem.ts`), Vibrant Visuals 16K/8K PBR+POM + KTX2/Basis (`terrainMaterials.ts`), 26 Blender `.glb` ригов — 547 752 треугольника (`ultraModels.ts`), щит и ритуал Иссушителя (`witherBossSystem.ts`), адаптивный стриминг чанков (`chunkStreamingHelpers.ts`), чат и **39 слэш-команд** (`chatCommandSystem.ts`), дропы, TNT, взрывы и динамический RGB-свет, снаряды, транспорт, лошади, костры/проигрыватель, битва в Краю, симуляция мира, маяки, гео-маркеры, миникарта, сохранения (`savePersistence.ts` с поддержкой варочных стоек, склепов и квестов) и менеджер миров IndexedDB. |
-| **Рендер, воркеры и Rust WASM** | `src/engine/`, `canary-rust/`, `src/services/mineAiEngine.ts` | Three.js WebGPU / WebGL2 / WASM | Координатор `MinecraftEngine.ts`, шина `mineAiRuntime` (`window.__MINE_AI__`), пул воркеров (`ChunkWorkerManager.ts`, `chunkWorker.ts` ~165 КБ), `mc_canary.wasm` (ABI `10500`), `distantHorizons.ts` (до 512 чанков), `postProcessing.ts`, `textures.ts` (композитор 16K квадрантов + `probeMaxCanvasSize`), `sky.ts`, `atmosphereParticles.ts`, `mobs.ts`, Звуковой движок 2.0 (`audio.ts` — 44 FLAC + 24-bit/192 кГц 7.1 HRTF). |
-| **Интерфейс, хуки и PWA** | `src/components/`, `src/hooks/`, `public/` | React 19 | Классический Minecraft HUD + WAILA, трекер меток, сворачиваемый трекер квестов, необязательный баннер импульсов MineAI и фазовая полоса Иссушителя, `DebugOverlay` v4.1.0 (`F3`), `MineAiModal` (`/mineai`), `BrewingModal` (`/brew`), `QuestJournalModal` (`Q`), `useModalHotkeys.ts`, `GeminiDecisionsModal` (`G`), `RustCanaryModal`, `CommandPaletteModal` (`K`), `PhotoModeOverlay` (`F4`), `PauseModal` и все модалки через `React.lazy()`, плюс офлайн PWA (`public/sw.js` v4.1.0). |
-| **Сервер, тесты и CI** | `server.ts`, `server.test.ts`, `scripts/*`, `src/db/`, `src/middleware/` | Node.js | Фабрика `createMinecraftServer()`, живые E2E HTTP+WS тесты, сборщики ассетов (`build-16k-pbr-atlas.mjs`, `build-minecraft-glb-models.mjs`), CLI-бенчмарк (`scripts/bench.ts`), единый 6-этапный quality gate (`scripts/check-project.ts` со сверкой v4.1.0 и 39 слэш-команд), GitHub Actions (CI, CodeQL v4, Release v3 на `npm ci`), Drizzle ORM + PostgreSQL 16. |
+| **Чистая игровая логика** | `src/game/` | Нет | Генерация мира + 5 пресетов, **Подземные склепы** (`dungeons.ts`), **Алхимия** (`brewing.ts`), **Иссушитель** (`witherBoss.ts`), **Кодекс квестов** (`quests.ts`), ядро **1.21.4+** (`content1214.ts`: Pale Garden, Скрипун, Залы испытаний, Булава, Автоверстак), адаптер **Rust V2.0** (`fluidSimV2.ts`), **MineAI v1.0 AGI** (`mineAi.ts`, `mineAiCompanion.ts`), физика, ИИ мобов, RGB-свет, Greedy Mesher, оптика воды, каталоги 16K/8K PBR/GLB/FLAC. Покрыта **TS/Node/WASM тестами** и **216 Rust-тестами** (9 крейтов). |
+| **Подсистемы 3D-движка** | `src/engine/systems/` | Three.js / WebGPU TSL | Изолированные подсистемы, включая 3D-напарника **`mineAiCompanionSystem.ts`** (A* Rust V2.0), ввод, PBR+POM, 26 `.glb` ригов с пулом общих материалов, щит Иссушителя, стриминг чанков, чат и **40 слэш-команд** (`chatCommandSystem.ts`), сохранения и IndexedDB. |
+| **Рендер, воркеры и Rust WASM** | `src/engine/`, `canary-rust/`, `src/services/mineAiEngine.ts` | Three.js WebGPU / WebGL2 / WASM | Координатор `MinecraftEngine.ts`, шина `mineAiRuntime` (`window.__MINE_AI__`), воркеры, `mc_canary.wasm` (**Rust V2.0 `ABI 20000` + `V1.5 ABI 15000`**, 543 КБ), `distantHorizons.ts`, `postProcessing.ts`, `texPbrLoader.ts`, Звук 2.0 (44 FLAC). |
+| **Интерфейс, хуки и PWA** | `src/components/`, `src/hooks/`, `public/` | React 19 | Пиксельный HUD, `DebugOverlay` v5.0.0 (`F3`), 4-вкладочная студия **`MineAiModal` v1.0 AGI** (`/mineai`), `RustCanaryModal` (V2.0/V1.5), `BrewingModal`, `QuestJournalModal`, `GeminiDecisionsModal`, `PauseModal` и двухконтурный PWA (`public/sw.js` v5.0.0). |
+| **Сервер, тесты и CI** | `server.ts`, `src/server/mineAiService.ts`, `scripts/*`, `src/db/`, `src/middleware/` | Node.js | Express + WebSocket (`/ws` и голосовой мост `/ws/mineai-live` для `gemini-4-live`), `/api/mineai/plan` (`gemini-helium`), `/api/mineai/embed` (`gemini-embedding-2`), живые E2E тесты, CLI-бенчмарк, quality gate (`scripts/check-project.ts` со сверкой v5.0.0 и 40 слэш-команд), Drizzle ORM + PostgreSQL 16. |
