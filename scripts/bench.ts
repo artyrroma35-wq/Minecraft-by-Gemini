@@ -94,7 +94,7 @@ function runBenchmarks(): void {
     }),
   );
 
-  console.log('\n## Minecraft by Neon — Voxel Engine Benchmarks\n');
+  console.log('\n## Minecraft by Gemini — Voxel Engine Benchmarks\n');
   console.log('| Benchmark | Total | Avg / Unit | Throughput | Notes |');
   console.log('| --- | ---: | ---: | ---: | --- |');
   for (const r of rows) {

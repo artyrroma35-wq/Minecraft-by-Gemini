@@ -16,7 +16,7 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm install --no-save tsx
+RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/public ./public
@@ -25,4 +25,4 @@ COPY --from=builder /app/src ./src
 
 EXPOSE 3000
 
-CMD ["npx", "--no-install", "tsx", "server.ts"]
+CMD ["node", "server.ts"]

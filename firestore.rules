@@ -44,6 +44,10 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function parentRoomExistsAfter(userId, roomId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId)/rooms/$(roomId));
+    }
+
     // Standalone Validation Blueprints (called on both create and update)
     function isValidRoom(data, userId) {
       return data.keys().hasAll(['roomId', 'seed', 'hostUid', 'hostName', 'isPublic', 'createdAt', 'updatedAt'])
@@ -177,7 +181,8 @@ service cloud.firestore {
             && playerId == request.auth.uid
             && isValidPlayer(incoming(), userId)
             && incoming().roomId == roomId
-            && incoming().updatedAt == request.time;
+            && incoming().updatedAt == request.time
+            && parentRoomExistsAfter(userId, roomId);
 
           allow update: if isVerifiedOwner(userId)
             && isValidId(userId)
@@ -221,7 +226,8 @@ service cloud.firestore {
             && isValidId(blockId)
             && isValidBlockDelta(incoming(), userId)
             && incoming().roomId == roomId
-            && incoming().updatedAt == request.time;
+            && incoming().updatedAt == request.time
+            && parentRoomExistsAfter(userId, roomId);
 
           allow update: if isVerifiedOwner(userId)
             && isValidId(userId)
@@ -264,7 +270,8 @@ service cloud.firestore {
             && isValidId(messageId)
             && isValidChatMessage(incoming(), userId)
             && incoming().roomId == roomId
-            && incoming().createdAt == request.time;
+            && incoming().createdAt == request.time
+            && parentRoomExistsAfter(userId, roomId);
 
           allow update: if false;
 

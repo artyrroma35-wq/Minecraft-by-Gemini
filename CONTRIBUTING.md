@@ -1,12 +1,12 @@
 # Руководство для контрибьюторов
 
-Спасибо за интерес к **Minecraft by Neon**! Ниже описаны основные правила разработки, архитектуры и проверки изменений перед созданием Pull Request.
+Спасибо за интерес к **Minecraft by Gemini**! Ниже описаны основные правила разработки, архитектуры и проверки изменений перед созданием Pull Request.
 
 ## Быстрый старт
 
 ```bash
-git clone https://github.com/artyrroma35-wq/Minecraft-by-Neon.git
-cd Minecraft-by-Neon
+git clone https://github.com/artyrroma35-wq/Minecraft-by-Gemini.git
+cd Minecraft-by-Gemini
 npm install
 npm run dev
 ```

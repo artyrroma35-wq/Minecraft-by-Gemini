@@ -9,6 +9,7 @@ import {
   MOB_GLB_MODEL_MAP,
   parseUltraAssetPrefs,
   planSpawnUltraProps,
+  resolveAssetUrl,
   resolvePbrAtlasMapUrl,
   resolvePbrQuadrantUrls,
   resolveTargetPbrAtlasSize,
@@ -269,4 +270,32 @@ test('planSpawnUltraProps places only the 5 authentic Minecraft 3D props clear o
     const distFromOrigin = Math.hypot(p.offsetX, p.offsetZ);
     assert.ok(distFromOrigin >= 4.0, `${p.key} is too close to player spawn (${distFromOrigin})`);
   }
+});
+
+test('resolveAssetUrl supports external CDN bases and blocks unsafe URL schemes', () => {
+  assert.equal(resolveAssetUrl('/assets/models/minecraft/pig.glb', ''), '/assets/models/minecraft/pig.glb');
+  assert.equal(
+    resolveAssetUrl('/assets/models/minecraft/pig.glb', 'https://cdn.example.com/'),
+    'https://cdn.example.com/assets/models/minecraft/pig.glb',
+  );
+  assert.equal(
+    resolveAssetUrl('assets/audio/calm_cube.flac', 'https://cdn.example.com/mc///'),
+    'https://cdn.example.com/mc/assets/audio/calm_cube.flac',
+  );
+  assert.equal(
+    resolveAssetUrl('/wasm/mc_canary.wasm', '/mirror'),
+    '/mirror/wasm/mc_canary.wasm',
+  );
+  assert.equal(
+    resolveAssetUrl('https://other.example.com/a.glb', 'https://cdn.example.com'),
+    'https://other.example.com/a.glb',
+  );
+  // Reject unsafe base URLs and fall back to local path
+  assert.equal(resolveAssetUrl('/assets/a.glb', 'javascript:alert(1)'), '/assets/a.glb');
+  assert.equal(resolveAssetUrl('/assets/a.glb', 'data:text/html,<svg>'), '/assets/a.glb');
+  assert.equal(resolveAssetUrl('/assets/a.glb', '//evil.example.com'), '/assets/a.glb');
+  assert.equal(resolveAssetUrl('/assets/a.glb', 'https://user:pass@cdn.example.com'), '/assets/a.glb');
+  // Reject unsafe asset paths
+  assert.equal(resolveAssetUrl('javascript:alert(1)', 'https://cdn.example.com'), '');
+  assert.equal(resolveAssetUrl('//evil.example.com/x.glb', 'https://cdn.example.com'), '');
 });

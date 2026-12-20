@@ -13,7 +13,6 @@ import {
   serverTimestamp,
   setDoc,
   startAfter,
-  Timestamp,
   updateDoc,
   where,
   writeBatch,
@@ -51,227 +50,26 @@ import {
   type PendingBlockDelta,
   type PoseCheckpoint,
 } from './firestoreSyncHelpers';
+export * from './multiplayerParts/multiplayerAvatar';
+import {
+  BLOCK_FLUSH_DEBOUNCE_MS,
+  type CloudRoomPageCursor,
+  type CloudRoomPageResult,
+  type CloudRoomSummary,
+  MAX_AUTO_HYDRATION_PAGES,
+  type MultiplayerCallbacks,
+  type RemoteAvatarEntry,
+  STALE_PLAYER_MS,
+  type TimestampCursor,
+  asTimestamp,
+  buildRemoteAvatarMesh,
+  clampFinite,
+  normalizeYaw,
+  pickAvatarColor,
+  tsToMs,
+} from './multiplayerParts/multiplayerAvatar';
+import { listUserRoomsPageHelper, listPublicRoomsHelper, deleteUserRoomHelper } from './multiplayerParts/multiplayerRooms';
 
-export interface CloudRoomSummary {
-  roomId: string;
-  seed: string;
-  hostName: string;
-  hostUid: string;
-  isPublic: boolean;
-  updatedAtMs: number;
-}
-
-export interface CloudRoomPageCursor {
-  updatedAt: Timestamp;
-  docId: string;
-}
-
-export interface CloudRoomPageResult {
-  items: CloudRoomSummary[];
-  nextCursor: CloudRoomPageCursor | null;
-  hasMore: boolean;
-}
-
-export interface MultiplayerCallbacks {
-  onWelcome: (
-    playerId: string,
-    roomId: string,
-    roomSeed: string,
-    players: RemotePlayerState[],
-    blockDeltas: BlockDelta[],
-    chat: ChatMessage[],
-  ) => void;
-  onBlockDelta: (delta: BlockDelta) => void;
-  onChat: (msg: ChatMessage) => void;
-  onPlayersChanged: (players: RemotePlayerState[]) => void;
-  onStatusChanged: (connected: boolean, roomId: string, playerName: string, error?: string | null) => void;
-}
-
-interface RemoteAvatarEntry {
-  state: RemotePlayerState;
-  targetX: number;
-  targetY: number;
-  targetZ: number;
-  targetYaw: number;
-  targetPitch: number;
-  group: THREE.Group;
-  headPivot: THREE.Group;
-  leftLeg: THREE.Group;
-  rightLeg: THREE.Group;
-  leftArm: THREE.Group;
-  rightArm: THREE.Group;
-  heldMesh: THREE.Mesh;
-  heldMat: THREE.MeshStandardMaterial;
-  walkPhase: number;
-  swingPhase: number;
-  lastUpdatedMs: number;
-}
-
-interface TimestampCursor {
-  ts: Timestamp;
-  docId: string;
-}
-
-const AVATAR_PALETTE = [
-  '#38bdf8',
-  '#4ade80',
-  '#facc15',
-  '#f472b6',
-  '#fb923c',
-  '#c084fc',
-  '#2dd4bf',
-  '#f87171',
-];
-
-const STALE_PLAYER_MS = 35_000;
-const BLOCK_FLUSH_DEBOUNCE_MS = 350;
-const MAX_AUTO_HYDRATION_PAGES = 10;
-
-function pickAvatarColor(uid: string): string {
-  let h = 2166136261;
-  for (let i = 0; i < uid.length; i++) {
-    h ^= uid.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length];
-}
-
-function normalizeYaw(yaw: number): number {
-  const n = Math.atan2(Math.sin(yaw), Math.cos(yaw));
-  return Number.isFinite(n) ? Number(n.toFixed(3)) : 0;
-}
-
-function clampFinite(val: number, min: number, max: number, digits = 2): number {
-  if (!Number.isFinite(val)) return 0;
-  return Number(Math.max(min, Math.min(max, val)).toFixed(digits));
-}
-
-function tsToMs(value: unknown): number {
-  if (value instanceof Timestamp) return value.toMillis();
-  if (
-    value &&
-    typeof value === 'object' &&
-    'toMillis' in value &&
-    typeof (value as { toMillis: () => number }).toMillis === 'function'
-  ) {
-    return (value as { toMillis: () => number }).toMillis();
-  }
-  return Date.now();
-}
-
-function asTimestamp(value: unknown): Timestamp | null {
-  return value instanceof Timestamp ? value : null;
-}
-
-function createNameTagSprite(name: string, colorHex: string): THREE.Sprite {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = 'rgba(12, 16, 24, 0.78)';
-  ctx.fillRect(10, 12, 236, 40);
-  ctx.strokeStyle = colorHex;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(10, 12, 236, 40);
-  ctx.font = 'bold 24px monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(name.slice(0, 16), 128, 33);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.minFilter = THREE.LinearFilter;
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-  const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(1.7, 0.44, 1);
-  sprite.position.set(0, 2.32, 0);
-  return sprite;
-}
-
-function buildRemoteAvatarMesh(
-  name: string,
-  colorHex: string,
-): Omit<
-  RemoteAvatarEntry,
-  'state' | 'targetX' | 'targetY' | 'targetZ' | 'targetYaw' | 'targetPitch' | 'walkPhase' | 'swingPhase' | 'lastUpdatedMs'
-> {
-  const group = new THREE.Group();
-  const shirtColor = new THREE.Color(colorHex);
-  const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.76 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe3b18a, roughness: 0.75 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x2b1d12, roughness: 0.88 });
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25 });
-
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.72, 0.26), shirtMat);
-  torso.position.set(0, 1.08, 0);
-  torso.castShadow = true;
-  group.add(torso);
-
-  const headPivot = new THREE.Group();
-  headPivot.position.set(0, 1.44, 0);
-
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), skinMat);
-  head.position.set(0, 0.23, 0);
-  head.castShadow = true;
-  headPivot.add(head);
-
-  const hair = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.14, 0.49), hairMat);
-  hair.position.set(0, 0.44, 0);
-  headPivot.add(hair);
-
-  for (const sx of [-0.1, 0.1]) {
-    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.04), eyeMat);
-    eye.position.set(sx, 0.25, 0.23);
-    headPivot.add(eye);
-  }
-  group.add(headPivot);
-
-  const leftLeg = new THREE.Group();
-  leftLeg.position.set(-0.13, 0.72, 0);
-  const llMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), pantsMat);
-  llMesh.position.y = -0.36;
-  leftLeg.add(llMesh);
-  group.add(leftLeg);
-
-  const rightLeg = new THREE.Group();
-  rightLeg.position.set(0.13, 0.72, 0);
-  const rlMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.72, 0.22), pantsMat);
-  rlMesh.position.y = -0.36;
-  rightLeg.add(rlMesh);
-  group.add(rightLeg);
-
-  const leftArm = new THREE.Group();
-  leftArm.position.set(-0.36, 1.4, 0);
-  const laMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.68, 0.2), shirtMat);
-  laMesh.position.y = -0.32;
-  leftArm.add(laMesh);
-  group.add(leftArm);
-
-  const rightArm = new THREE.Group();
-  rightArm.position.set(0.36, 1.4, 0);
-  const raMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.68, 0.2), shirtMat);
-  raMesh.position.y = -0.32;
-  rightArm.add(raMesh);
-
-  const heldMat = new THREE.MeshStandardMaterial({ color: 0xb48a5a, roughness: 0.7 });
-  const heldMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), heldMat);
-  heldMesh.position.set(0, -0.58, 0.2);
-  heldMesh.visible = false;
-  rightArm.add(heldMesh);
-  group.add(rightArm);
-
-  const tag = createNameTagSprite(name, colorHex);
-  group.add(tag);
-
-  return { group, headPivot, leftLeg, rightLeg, leftArm, rightArm, heldMesh, heldMat };
-}
-
-/**
- * Owner-scoped Cloud World Sync Client powered by Firebase Firestore.
- * Uses user-isolated paths (/users/{uid}/rooms/{roomId}/...), deterministic cursor
- * pagination, dimension-scoped lazy block hydration, and WriteBatch coalescing.
- */
 export class MultiplayerClient {
   private readonly scene: THREE.Scene;
   private readonly callbacks: MultiplayerCallbacks;
@@ -345,132 +143,19 @@ export class MultiplayerClient {
    * Lists the signed-in user's own cloud rooms using deterministic cursor pagination
    * (ordered by updatedAt desc, documentId asc) with a pageSize + 1 lookahead.
    */
-  static async listUserRoomsPage(
+  static listUserRoomsPage(
     cursor: CloudRoomPageCursor | null = null,
     pageSize = ROOMS_PAGE_SIZE,
   ): Promise<CloudRoomPageResult> {
-    const user = auth.currentUser;
-    if (!user) return { items: [], nextCursor: null, hasMore: false };
-
-    const uid = user.uid;
-    const safePageSize = Math.max(1, Math.min(25, Math.trunc(pageSize)));
-    const path = `users/${uid}/rooms`;
-    const roomsCol = collection(db, 'users', uid, 'rooms');
-
-    const mapDoc = (docSnap: { id: string; data: () => Record<string, unknown> }): CloudRoomSummary | null => {
-      const d = docSnap.data();
-      if (typeof d.roomId !== 'string') return null;
-      return {
-        roomId: d.roomId,
-        seed: typeof d.seed === 'string' ? d.seed : 'MINECRAFT-42',
-        hostName: typeof d.hostName === 'string' ? d.hostName : 'Игрок',
-        hostUid: typeof d.hostUid === 'string' ? d.hostUid : uid,
-        isPublic: Boolean(d.isPublic),
-        updatedAtMs: tsToMs(d.updatedAt),
-      };
-    };
-
-    try {
-      const constraints: QueryConstraint[] = [
-        where('hostUid', '==', uid),
-        orderBy('updatedAt', 'desc'),
-        orderBy(documentId(), 'asc'),
-        limit(safePageSize + 1),
-      ];
-      if (cursor) {
-        constraints.push(startAfter(cursor.updatedAt, cursor.docId));
-      }
-
-      const snap = await getDocs(query(roomsCol, ...constraints));
-      const hasMore = snap.docs.length > safePageSize;
-      const pageDocs = hasMore ? snap.docs.slice(0, safePageSize) : snap.docs;
-
-      const items: CloudRoomSummary[] = [];
-      for (const docSnap of pageDocs) {
-        const mapped = mapDoc(docSnap);
-        if (mapped) items.push(mapped);
-      }
-
-      const lastDoc = pageDocs[pageDocs.length - 1];
-      const lastTs = lastDoc ? asTimestamp(lastDoc.data().updatedAt) : null;
-      const nextCursor = hasMore && lastDoc && lastTs ? { updatedAt: lastTs, docId: lastDoc.id } : null;
-
-      return { items, nextCursor, hasMore };
-    } catch (error) {
-      // Graceful fallback only while composite index in firestore.indexes.json is still building
-      if (isMissingIndexError(error) && !cursor) {
-        console.warn('Firestore composite index for rooms is still building; falling back to bounded unsorted read.', error);
-        try {
-          const fallbackSnap = await getDocs(
-            query(roomsCol, where('hostUid', '==', uid), limit(safePageSize)),
-          );
-          const items: CloudRoomSummary[] = [];
-          fallbackSnap.forEach((docSnap) => {
-            const mapped = mapDoc(docSnap);
-            if (mapped) items.push(mapped);
-          });
-          items.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
-          return { items, nextCursor: null, hasMore: false };
-        } catch (fallbackErr) {
-          handleFirestoreError(fallbackErr, OperationType.LIST, path);
-        }
-      }
-      handleFirestoreError(error, OperationType.LIST, path);
-    }
+    return listUserRoomsPageHelper(cursor, pageSize);
   }
 
-  /** Convenience wrapper returning the first bounded page of the user's cloud rooms */
-  static async listPublicRooms(): Promise<CloudRoomSummary[]> {
-    const page = await MultiplayerClient.listUserRoomsPage(null, ROOMS_PAGE_SIZE);
-    return page.items;
+  static listPublicRooms(): Promise<CloudRoomSummary[]> {
+    return listPublicRoomsHelper();
   }
 
-  /**
-   * Deletes a user-owned cloud room and its subcollections using paginated WriteBatch commits
-   * so no orphaned player, block, or message documents remain.
-   */
-  static async deleteUserRoom(roomId: string): Promise<void> {
-    const user = auth.currentUser;
-    if (!user) return;
-    const uid = user.uid;
-    const cleanRoom = sanitizeCloudRoomCode(roomId);
-    const roomPath = `users/${uid}/rooms/${cleanRoom}`;
-
-    const purgeSubcollection = async (
-      subName: 'players' | 'blocks' | 'messages',
-      ownerField: 'uid' | 'authorUid' | 'senderUid',
-    ): Promise<void> => {
-      const subPath = `${roomPath}/${subName}`;
-      const colRef = collection(db, 'users', uid, 'rooms', cleanRoom, subName);
-      let keepGoing = true;
-      while (keepGoing) {
-        try {
-          const snap = await getDocs(
-            query(colRef, where(ownerField, '==', uid), limit(FIRESTORE_SAFE_BATCH_LIMIT)),
-          );
-          if (snap.empty) {
-            keepGoing = false;
-            break;
-          }
-          const batch = writeBatch(db);
-          snap.forEach((docSnap) => batch.delete(docSnap.ref));
-          await batch.commit();
-          keepGoing = snap.docs.length === FIRESTORE_SAFE_BATCH_LIMIT;
-        } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, subPath);
-        }
-      }
-    };
-
-    await purgeSubcollection('players', 'uid');
-    await purgeSubcollection('blocks', 'authorUid');
-    await purgeSubcollection('messages', 'senderUid');
-
-    try {
-      await deleteDoc(doc(db, 'users', uid, 'rooms', cleanRoom));
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, roomPath);
-    }
+  static deleteUserRoom(roomId: string): Promise<void> {
+    return deleteUserRoomHelper(roomId);
   }
 
   async connect(
@@ -646,20 +331,12 @@ export class MultiplayerClient {
   }
 
   private attachPresenceAndMessagesListeners(uid: string, roomId: string): void {
-    const playerPath = `users/${uid}/rooms/${roomId}/players/${uid}`;
     const messagesPath = `users/${uid}/rooms/${roomId}/messages`;
 
-    // 1. Single-document listener on the owner's own presence doc (1 read max instead of 32-doc collection scan)
-    this.unsubPlayer = onSnapshot(
-      doc(db, 'users', uid, 'rooms', roomId, 'players', uid),
-      () => {
-        // Owner-only namespace: no remote third-party avatars to render
-        this.callbacks.onPlayersChanged([]);
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.GET, playerPath);
-      },
-    );
+    // Owner-only namespace: no remote third-party avatars to stream, avoid paying for a self onSnapshot listener
+    this.unsubPlayer?.();
+    this.unsubPlayer = null;
+    this.callbacks.onPlayersChanged([]);
 
     // 2. Bounded newest-first chat listener (25 docs instead of 80 unsorted docs)
     const messagesCol = collection(db, 'users', uid, 'rooms', roomId, 'messages');
@@ -776,9 +453,9 @@ export class MultiplayerClient {
   }
 
   /**
-   * Replaces the old 2,500-doc all-dimension listener with:
-   * 1) Cursor-paginated getDocs hydration for ONLY the active dimension (200 docs/page), and
-   * 2) A bounded 50-doc real-time tail listener for recent cross-device edits in that dimension.
+   * Starts with a bounded 50-doc descending live tail listener for the active dimension.
+   * Only paginates older history if the tail page is full (50 docs), avoiding duplicate reads
+   * of the newest 50 blocks and skipping history queries entirely for small rooms.
    */
   private attachActiveDimensionBlocks(
     uid: string,
@@ -792,13 +469,6 @@ export class MultiplayerClient {
     const blocksPath = `users/${uid}/rooms/${roomId}/blocks`;
     const blocksCol = collection(db, 'users', uid, 'rooms', roomId, 'blocks');
 
-    // 1. Lazy paginated history hydration for this dimension (once per dimension per session)
-    if (!this.hydratedDimensions.has(dimension)) {
-      this.hydratedDimensions.add(dimension);
-      void this.hydrateDimensionPages(uid, roomId, dimension, expectedSeq);
-    }
-
-    // 2. Small bounded live tail listener (50 newest edits in this dimension)
     const attachTail = (useIndexedOrder: boolean) => {
       const tailQuery = useIndexedOrder
         ? query(
@@ -827,7 +497,20 @@ export class MultiplayerClient {
             if (initialTailDone && change.doc.metadata.hasPendingWrites) continue;
             this.emitBlockDeltaFromDoc(change.doc.data());
           }
-          initialTailDone = true;
+          if (!initialTailDone) {
+            initialTailDone = true;
+            if (!this.hydratedDimensions.has(dimension)) {
+              this.hydratedDimensions.add(dimension);
+              if (useIndexedOrder && snap.docs.length === BLOCKS_LIVE_TAIL_LIMIT) {
+                const oldestTailDoc = snap.docs[snap.docs.length - 1];
+                const oldestTailTs = oldestTailDoc ? asTimestamp(oldestTailDoc.data().updatedAt) : null;
+                if (oldestTailDoc && oldestTailTs) {
+                  this.blockHydrationCursors.set(dimension, { ts: oldestTailTs, docId: oldestTailDoc.id });
+                  void this.hydrateDimensionPages(uid, roomId, dimension, expectedSeq);
+                }
+              }
+            }
+          }
         },
         (error) => {
           if (useIndexedOrder && isMissingIndexError(error)) {
@@ -857,10 +540,11 @@ export class MultiplayerClient {
     for (let page = 0; page < MAX_AUTO_HYDRATION_PAGES; page++) {
       if (expectedSeq !== this.sessionSeq || !this.connected) return;
       try {
+        // Reuses the same DESC composite index as the live tail listener
         const constraints: QueryConstraint[] = [
           where('authorUid', '==', uid),
           where('dimension', '==', dimension),
-          orderBy('updatedAt', 'asc'),
+          orderBy('updatedAt', 'desc'),
           orderBy(documentId(), 'asc'),
           limit(BLOCKS_HYDRATION_PAGE_SIZE),
         ];
@@ -885,21 +569,7 @@ export class MultiplayerClient {
         }
       } catch (error) {
         if (isMissingIndexError(error)) {
-          console.warn('Firestore composite index for block history hydration is still building; falling back to single bounded page.', error);
-          try {
-            const fallbackSnap = await getDocs(
-              query(
-                blocksCol,
-                where('authorUid', '==', uid),
-                where('dimension', '==', dimension),
-                limit(BLOCKS_HYDRATION_PAGE_SIZE),
-              ),
-            );
-            if (expectedSeq !== this.sessionSeq || !this.connected) return;
-            fallbackSnap.forEach((docSnap) => this.emitBlockDeltaFromDoc(docSnap.data()));
-          } catch (fallbackErr) {
-            handleFirestoreError(fallbackErr, OperationType.LIST, blocksPath);
-          }
+          console.warn('Firestore composite index for block history hydration is still building; skipping extra pages.', error);
           return;
         }
         handleFirestoreError(error, OperationType.LIST, blocksPath);
@@ -1029,7 +699,9 @@ export class MultiplayerClient {
       updatedAt: serverTimestamp(),
     })
       .catch((err) => {
-        if (err && typeof err === 'object' && 'code' in err && (err as { code: string }).code === 'not-found') {
+        const code =
+          err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code ?? '') : '';
+        if (code === 'not-found') {
           return setDoc(ref, {
             uid,
             roomId,
@@ -1038,6 +710,14 @@ export class MultiplayerClient {
             ...nextPose,
             updatedAt: serverTimestamp(),
           });
+        }
+        if (code === 'permission-denied') {
+          try {
+            handleFirestoreError(err, OperationType.UPDATE, path);
+          } catch {
+            // Logged via structured Firestore error handler; keep animation loop uninterrupted
+          }
+          return;
         }
         console.warn('Cloud pose checkpoint warning:', path, err);
       })

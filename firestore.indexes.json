@@ -15,16 +15,6 @@
       "fields": [
         { "fieldPath": "authorUid", "order": "ASCENDING" },
         { "fieldPath": "dimension", "order": "ASCENDING" },
-        { "fieldPath": "updatedAt", "order": "ASCENDING" },
-        { "fieldPath": "__name__", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "blocks",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "authorUid", "order": "ASCENDING" },
-        { "fieldPath": "dimension", "order": "ASCENDING" },
         { "fieldPath": "updatedAt", "order": "DESCENDING" },
         { "fieldPath": "__name__", "order": "ASCENDING" }
       ]

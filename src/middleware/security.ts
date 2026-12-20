@@ -29,10 +29,15 @@ export function extractClientIp(req: Pick<Request, 'ip' | 'socket'>): string {
  */
 export function securityHeadersMiddleware(req: Request, res: Response, next: NextFunction): void {
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-XSS-Protection', '0');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-DNS-Prefetch-Control', 'off');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader(
+    'Content-Security-Policy',
+    "object-src 'none'; base-uri 'self'; form-action 'self';",
+  );
   res.setHeader(
     'Permissions-Policy',
     'camera=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=()',

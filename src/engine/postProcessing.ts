@@ -208,6 +208,9 @@ export class ShaderPostPipeline {
   }
 
   render(): { ok: boolean; calls: number; triangles: number; error?: unknown } {
+    if (this.renderer.info.autoReset) {
+      this.renderer.info.reset();
+    }
     if (!this.enabled || this.isSoftwareGl || !this.pipelineReady || !this.renderPipeline || this.pipelineFailed) {
       try {
         this.renderer.render(this.scene, this.camera);

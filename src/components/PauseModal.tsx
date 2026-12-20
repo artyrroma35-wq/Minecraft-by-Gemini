@@ -262,7 +262,7 @@ export function PauseModal({
                     onClick={onOpenRustCanary}
                     className="mc-btn py-2 px-2.5 font-pixel text-xs cursor-pointer whitespace-nowrap"
                   >
-                    Ultra Canary v1.1
+                    Rust V1.5 Stable
                   </button>
                 )}
 

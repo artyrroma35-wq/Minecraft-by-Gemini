@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import { KTX2_BASIS_TRANSCODER_PATH } from '../game/ultraAssets';
+import { KTX2_BASIS_TRANSCODER_PATH, resolveAssetUrl } from '../game/ultraAssets';
 
 export interface Ktx2SupportInfo {
   ready: boolean;
@@ -26,9 +26,10 @@ export class Ktx2BasisManager {
 
   public init(renderer: THREE.WebGPURenderer): Ktx2SupportInfo {
     if (this.loader) return this.info;
+    const resolvedTranscoderPath = resolveAssetUrl(KTX2_BASIS_TRANSCODER_PATH);
     try {
       const ktx2 = new KTX2Loader();
-      ktx2.setTranscoderPath(KTX2_BASIS_TRANSCODER_PATH);
+      ktx2.setTranscoderPath(resolvedTranscoderPath);
       ktx2.setWorkerLimit(2);
 
       // KTX2Loader.detectSupport works with both WebGLRenderer and WebGPURenderer (Three r170+)
@@ -47,14 +48,14 @@ export class Ktx2BasisManager {
       this.loader = ktx2;
       this.info = {
         ready: true,
-        transcoderPath: KTX2_BASIS_TRANSCODER_PATH,
+        transcoderPath: resolvedTranscoderPath,
         formats,
       };
     } catch {
       this.loader = null;
       this.info = {
         ready: false,
-        transcoderPath: KTX2_BASIS_TRANSCODER_PATH,
+        transcoderPath: resolvedTranscoderPath,
         formats: [],
       };
     }
@@ -72,7 +73,7 @@ export class Ktx2BasisManager {
   public async loadTexture(url: string): Promise<THREE.CompressedTexture | null> {
     if (!this.loader) return null;
     try {
-      return await this.loader.loadAsync(url);
+      return await this.loader.loadAsync(resolveAssetUrl(url));
     } catch {
       return null;
     }

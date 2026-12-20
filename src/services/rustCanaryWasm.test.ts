@@ -31,7 +31,7 @@ test('compiled Rust Canary WASM kernel boots and runs all core subsystems', asyn
 
   const kernel = await instantiateRustCanaryFromBytes(wasmBytes);
   assert.equal(kernel.ready, true);
-  assert.equal(kernel.version(), 10_500);
+  assert.equal(kernel.version(), 15_000);
 
   // Verify direct GPU terrain, mob, HUD, and stereo audio linear memory output
   assert.ok(kernel.raw.canary_gpu_vertex_floats() > 10_000, 'Rust WASM should emit GPU terrain vertices');
@@ -316,4 +316,45 @@ test('Rust WASM chunk lighting & 4K PBR geometry mesher matches TS mesher parity
     setRustLiveLogicTestKernel(null);
   }
 });
+
+test('Rust V1.5 Stable compute exports run worldgen, texture LUT/RGBA, GLB parse, and sim/redstone', async () => {
+  const wasmBytes = await readFile(WASM_PATH);
+  const kernel = await instantiateRustCanaryFromBytes(wasmBytes);
+
+  assert.equal(kernel.version(), 15_000);
+
+  // 1. Worldgen (Overworld, Nether, The End)
+  const ow = kernel.generateChunkV15('v15-seed-42', 0, 0, 0);
+  assert.ok(ow.nonAir > 1000, `expected >1000 non-air blocks in Overworld chunk, got ${ow.nonAir}`);
+  assert.equal(ow.blocks.byteLength, 16_384);
+  assert.equal(ow.biomes.byteLength, 256);
+
+  // 2. Texture UV LUT & procedural RGBA tile synthesis
+  const lut = kernel.computeTextureUvLutV15(16, 0.01);
+  assert.equal(lut.length, 256 * 4);
+  assert.ok(lut[2] > lut[0] && lut[3] > lut[1], 'UV LUT tile 0 should have positive width and height');
+
+  const rgba = kernel.generateTileRgbaV15(1, 16);
+  assert.equal(rgba.byteLength, 16 * 16 * 4);
+  assert.equal(rgba[3], 255);
+
+  // 3. GLB model parsing (real project .glb asset)
+  const glbBytes = new Uint8Array(await readFile(resolve(process.cwd(), 'public/assets/models/minecraft/pig.glb')));
+  const parsed = kernel.parseGlbModelV15(glbBytes);
+  assert.ok(parsed.triangles > 0, 'Rust GLB parser should report positive triangle count for pig.glb');
+  assert.ok(parsed.parts > 0, 'Rust GLB parser should report positive part count for pig.glb');
+
+  // 4. Simulation tick accumulator & redstone attenuation
+  const ran = kernel.stepSimTickV15(0.11);
+  assert.equal(ran, 2);
+  assert.equal(kernel.evalRedstoneV15(15, 4), 11);
+  assert.equal(kernel.evalRedstoneV15(15, 20), 0);
+
+  const status = kernel.getStatus();
+  assert.equal(status.v15ChunksGenerated, 1);
+  assert.equal(status.v15TilesProcessed, 257);
+  assert.equal(status.v15GlbModelsParsed, 1);
+  assert.equal(status.v15SimTicks, 2);
+});
+
 

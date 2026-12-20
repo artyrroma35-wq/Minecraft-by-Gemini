@@ -1,21 +1,21 @@
 <div align="center">
 
-# Minecraft by Neon
+# Minecraft by Gemini
 
-**Полноценная 3D-песочница Minecraft в браузере на Three.js WebGPU/WebGL2 TSL, React 19, TypeScript и Web Workers**
+**Полноценная 3D-песочница Minecraft 1.21.2 в браузере на Three.js WebGPU/WebGL2 TSL, Rust V1.5 Stable WASM, React 19 и Web Workers**
 
 **🇷🇺 Русский** · [🇬🇧 English](README.en.md)
 
-[![Version](https://img.shields.io/badge/Version-v4.1.0%20R%20Beta%20Stable-22c55e.svg)](CHANGELOG.md)
-[![CI](https://github.com/artyrroma35-wq/Minecraft-by-Neon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/artyrroma35-wq/Minecraft-by-Neon/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/artyrroma35-wq/Minecraft-by-Neon/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/artyrroma35-wq/Minecraft-by-Neon/actions/workflows/codeql.yml)
+[![Version](https://img.shields.io/badge/Version-v4.5.0%20Rust%20V1.5%20Stable-22c55e.svg)](CHANGELOG.md)
+[![CI](https://github.com/artyrroma35-wq/Minecraft-by-Gemini/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/artyrroma35-wq/Minecraft-by-Gemini/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/artyrroma35-wq/Minecraft-by-Gemini/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/artyrroma35-wq/Minecraft-by-Gemini/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6.svg)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-111827.svg)](https://threejs.org/)
 [![React](https://img.shields.io/badge/React-19-0ea5e9.svg)](https://react.dev/)
-![Rust](https://img.shields.io/badge/Rust%20WASM-R%20Beta%20Stable-dea584.svg)
+![Rust](https://img.shields.io/badge/Rust%20WASM-V1.5%20Stable-dea584.svg)
 
-**[Играть онлайн (Демо)](https://minecraft-by-neon.ai.studio)** · **[Архитектура и диаграммы](docs/ARCHITECTURE.md)** · **[Контракты модулей](docs/CONTRACTS.md)** · **[Разработчикам](docs/DEVELOPMENT.md)** · **[История изменений](CHANGELOG.md)** · **[Контрибьюторам](CONTRIBUTING.md)**
+**[Играть онлайн (Демо)](https://minecraft-by-gemini.ai.studio)** · **[Архитектура и диаграммы](docs/ARCHITECTURE.md)** · **[Контракты модулей](docs/CONTRACTS.md)** · **[Разработчикам](docs/DEVELOPMENT.md)** · **[История изменений](CHANGELOG.md)** · **[Контрибьюторам](CONTRIBUTING.md)**
 
 </div>
 
@@ -24,14 +24,14 @@
 Серьёзный воксельный клон Minecraft Java Edition прямо в браузере: **Графика Vibrant Visuals (V2)** на **Three.js WebGPU / WebGL2 TSL** с **физической атмосферой неба, оптикой воды (Beer-Lambert, Френель, окно Снелла, каустики)**, **3-канальным цветным RGB-светом блоков**, **16K PBR + POM (`16384×16384`, 1024px/тайл)** текстурами с безопасным авто-фолбэком, **26 артикулированными Blender `.glb` воксельными моделями (547 752 треугольника)**, **фундаментом проактивного ИИ MineAI v0.1** (`/mineai`), **Звуковым движком 2.0** (44 lossless FLAC-трека, 3D HRTF-акустика, пещерная реверберация и подводный фильтр), честным **4-соседним сглаженным освещением (Smooth Lighting)**, **аутентичной физикой блоков**, **умным ИИ мобов**, **подземными склепами, алхимией (12 зелий), двухфазным Иссушителем (300 HP) и Кодексом приключений**, тремя измерениями (**Обычный мир**, **Незер** с Долиной душ, **Край** с Эндер-драконом), **5 типами генерации мира**, дальней прорисовкой до **512 чанков Ultra-Horizon**, многопоточным Greedy Mesher в **Web Workers** + **Rust WASM**, **39 слэш-командами**, офлайн PWA, WebSocket-мультиплеером, PostgreSQL и Google Maps.
 
 > [!NOTE]
-> **⚔️ Крупный апдейт `v4.1.0` — 16K PBR, 547.8K треугольников 3D, Тизер MineAI, Подземелья, Алхимия и Иссушитель!** Добавлены квадрантные **16K PBR + POM (`16384×16384`)** текстуры, ультра-полигональные **26 Blender `.glb` моделей (547 752 треугольника)**, фундамент и интерактивный тизер проактивного ИИ **MineAI v0.1 Foundation** (`/mineai`), процедурные подземные склепы (`/dungeon`), **Варочная стойка** (`/brew`), двухфазный **Иссушитель (300 HP)** (`/wither`) и **Кодекс приключений (`Q`)** поверх стабильного ядра **Rust + WebAssembly (`mc_canary.wasm` ABI `10500`)**. Подробности в [CHANGELOG.md](CHANGELOG.md).
+> **⚡ Ремастер `v4.5.0` — Minecraft 1.21.2 · Rust V1.5 Stable (`ABI 15000`) · Классический пиксельный HUD · V2 Security!** Все файлы `src/` и `canary-rust/` разделены на модули `< 1000` строк, подключены **18 новых V1.5 compute-экспортов** в `mc_canary.wasm` (генерация чанков, UV LUT/RGBA, парсинг `.glb`, редстоун/тики), обновлён **пиксельный HUD Minecraft Java 1.21.2**, включён `strict: true` в TypeScript, внедрён **двухконтурный Service Worker** (`stale-while-revalidate` для тяжёлых ассетов), поддержка опционального внешнего CDN (`VITE_ASSETS_BASE_URL`) и **V2 Security**. Подробности в [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 ## Скриншоты
 
-### Главное меню и живая 3D-панорама (v4.1.0 R Beta Stable)
-![Главное меню Minecraft by Neon](docs/screenshots/title-screen.png)
+### Главное меню и живая 3D-панорама (v4.5.0 Rust V1.5 Stable)
+![Главное меню Minecraft by Gemini](docs/screenshots/title-screen.png)
 
 ### Обычный мир — Vibrant Visuals, 16K PBR, оптика воды и Blender `.glb` мобы
 ![Обычный мир с Vibrant Visuals и сглаженным освещением](docs/screenshots/overworld-vibrant.png)
@@ -53,7 +53,7 @@
 - **MineAI v0.1 Foundation — Тизер и фундамент проактивного ИИ (`mineAi.ts`, `mineAiEngine.ts`, `MineAiModal.tsx`)**: шина восприятия ~1 Гц, нулевая задержка оценки 8 игровых ситуаций, эпизодическая память (32 события), профилировщик стиля игры, уровни автономности (`observer` / `copilot` / `proactive_preview`), симулятор импульсов и мост в Gemini Decision 2.
 - **Звуковой движок 2.0 v1 Beta (24-bit / 192 кГц · 7.1 Surround + 32f 655 кГц Rust DSP)**: 44 lossless `.flac` дорожки, 192 кГц истинно-стерео реверберация пещер/комнат, 7.1 Discrete / 7.1 HRTF + LFE саббас (58 Гц), трассировка преград и подводный low-pass фильтр.
 - **Дальняя прорисовка до 512 чанков Ultra-Horizon (8.2 км, `distantHorizons.ts`)**: `2..32` 100% чистых полных воксельных чанков + концентрические LOD-кольца до **512 чанков (~824 629 чанков)** за `≤ 12` draw calls с согласованной Ми-дымкой и адаптивным контроллером бюджета кадра (`AdaptivePerformanceController`).
-- **Оптимизированная загрузка и PWA**: Vite 8 / Rolldown code splitting (`game-textures`, `game-worldgen`, `game-entities`, `game-catalog`); `vendor-firebase`, `vendor-maps`, мультиплеер и все модалки подгружаются лениво, а продакшен-сборка кэшируется офлайн-готовым Service Worker (`public/sw.js` `v4.1.0`).
+- **Оптимизированная загрузка и двухконтурный PWA**: Vite 8 / Rolldown code splitting (`game-textures`, `game-worldgen`, `game-entities`, `game-catalog`); `vendor-firebase`, `vendor-maps`, мультиплеер и все модалки подгружаются лениво, а `public/sw.js` (`v4.5.0`) хранит app shell и медиа-кэш (`stale-while-revalidate`) раздельно, не стирая ~49 МБ ассетов при обновлении версии.
 
 | Профиль графики | Назначение | Дальность LOD | Тени / Пост-обработка / Графика V2 |
 | --- | --- | --- | --- |
@@ -101,7 +101,7 @@
 | Фоторежим (солнце, погода, FOV, LUT, шейдеры) | `F4` |
 | Кинематографический режим (скрыть HUD) | `F1` |
 | Быстрый скриншот (PNG) | `F2` |
-| Экран отладки v4.1.0 R Beta (FPS, график, чанки, Rust WASM, WebGPU/WebGL2) | `F3` |
+| Экран отладки v4.5.0 Remaster (FPS, график, чанки, Rust V1.5 WASM, WebGPU/WebGL2) | `F3` |
 | Камера (1-е / 3-е лицо) | `F5` |
 | Приближение (Зум) | `Z` или `C` |
 | Переключить звук | `N` |
@@ -155,12 +155,12 @@
 ```text
 ├── .github/workflows/               # CI (npm run check:all), CodeQL v4 и авто-релизы v3
 ├── docker-compose.yml               # Стек разработки и продакшена с PostgreSQL 16
-├── public/                          # 16K PBR квадранты, 8K фолбэк, 26 .glb (547.8K tris), 44 .flac, Rust WASM, PWA (sw.js v4.1.0)
+├── public/                          # 16K PBR квадранты, 8K фолбэк, 26 .glb (547.8K tris), 44 .flac, Rust V1.5 WASM, PWA (sw.js v4.5.0)
 ├── server.ts                        # Express + WebSocket сервер (heartbeat, graceful shutdown, облачные сейвы)
 ├── firestore.rules                  # Строгие правила безопасности Firestore (owner-only default-deny)
 ├── src/
 │   ├── App.tsx                      # React UI, ленивая загрузка модалок, F1–F5, Q, H, K, J, M, L
-│   ├── components/                  # Классический Minecraft HUD, DebugOverlay v4.1.0 (F3), MineAiModal, BrewingModal, QuestJournalModal
+│   ├── components/                  # Классический пиксельный HUD Java 1.21.2, DebugOverlay v4.5.0 (F3), MineAiModal, BrewingModal, QuestJournalModal
 │   ├── game/                        # Чистая игровая логика (0 зависимостей от Three.js и DOM)
 │   │   ├── chunkMesherCore.ts       # Padded 18×66×18 halo, Greedy Meshing + 4-соседнее RGB Smooth Lighting
 │   │   ├── mesher/                  # mesherConstants.ts (FACE_TILE_LUT, AO) и specialBlocks.ts (некубические блоки)

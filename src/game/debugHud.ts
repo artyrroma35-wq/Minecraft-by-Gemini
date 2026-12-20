@@ -31,7 +31,7 @@ export function formatScreenshotFilename(date: Date = new Date()): string {
   const hh = pad(date.getHours());
   const mi = pad(date.getMinutes());
   const ss = pad(date.getSeconds());
-  return `minecraft-neon-${yyyy}${mm}${dd}-${hh}${mi}${ss}.png`;
+  return `minecraft-gemini-${yyyy}${mm}${dd}-${hh}${mi}${ss}.png`;
 }
 
 export interface ChatCommandSuggestion {

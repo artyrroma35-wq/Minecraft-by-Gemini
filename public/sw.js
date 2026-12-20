@@ -1,6 +1,12 @@
-// Minecraft by Neon — Offline-ready PWA Service Worker (v4.1.0 Подземелья и Алхимия)
-const CACHE_NAME = 'minecraft-neon-v4.1.0';
+// Minecraft by Gemini — Offline-ready PWA Service Worker (v4.5.0 Rust V1.5 Stable)
+const CACHE_NAME = 'minecraft-gemini-v4.5.0';
+const MEDIA_CACHE_NAME = 'minecraft-gemini-media-v1';
 const CORE_SHELL = ['/', '/manifest.webmanifest', '/robots.txt'];
+const HEAVY_MEDIA_PREFIXES = ['/assets/audio/', '/assets/models/', '/assets/textures/', '/wasm/'];
+
+function isHeavyMediaPath(pathname) {
+  return HEAVY_MEDIA_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -18,7 +24,12 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith('minecraft-neon-') && key !== CACHE_NAME)
+            .filter(
+              (key) =>
+                (key.startsWith('minecraft-gemini-') || key.startsWith('minecraft-neon-')) &&
+                key !== CACHE_NAME &&
+                key !== MEDIA_CACHE_NAME,
+            )
             .map((key) => caches.delete(key)),
         ),
       )
@@ -34,7 +45,28 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')) return;
 
-  // Cache-first for immutable hashed Vite build assets
+  // Stale-while-revalidate for unhashed heavy media assets (audio/models/textures/wasm)
+  // so app shell version bumps do not wipe ~49 MB of media cache and updated files refresh automatically.
+  if (isHeavyMediaPath(url.pathname)) {
+    event.respondWith(
+      caches.open(MEDIA_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          const networkFetch = fetch(request)
+            .then((response) => {
+              if (response.ok) {
+                void cache.put(request, response.clone());
+              }
+              return response;
+            })
+            .catch(() => cached);
+          return cached || networkFetch;
+        }),
+      ),
+    );
+    return;
+  }
+
+  // Cache-first for content-hashed Vite build assets under /assets/
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
       caches.match(request).then((cached) => {

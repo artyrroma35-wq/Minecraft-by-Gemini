@@ -1,21 +1,21 @@
 <div align="center">
 
-# Minecraft by Neon
+# Minecraft by Gemini
 
-**Full-featured 3D Minecraft voxel sandbox in the browser built with Three.js WebGPU/WebGL2 TSL, React 19, TypeScript & Web Workers**
+**Full-featured 3D Minecraft 1.21.2 voxel sandbox in the browser built with Three.js WebGPU/WebGL2 TSL, Rust V1.5 Stable WASM, React 19 & Web Workers**
 
 [🇷🇺 Русский](README.md) · **🇬🇧 English**
 
-[![Version](https://img.shields.io/badge/Version-v4.1.0%20R%20Beta%20Stable-22c55e.svg)](CHANGELOG.md)
-[![CI](https://github.com/artyrroma35-wq/Minecraft-by-Neon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/artyrroma35-wq/Minecraft-by-Neon/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/artyrroma35-wq/Minecraft-by-Neon/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/artyrroma35-wq/Minecraft-by-Neon/actions/workflows/codeql.yml)
+[![Version](https://img.shields.io/badge/Version-v4.5.0%20Rust%20V1.5%20Stable-22c55e.svg)](CHANGELOG.md)
+[![CI](https://github.com/artyrroma35-wq/Minecraft-by-Gemini/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/artyrroma35-wq/Minecraft-by-Gemini/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/artyrroma35-wq/Minecraft-by-Gemini/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/artyrroma35-wq/Minecraft-by-Gemini/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6.svg)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-111827.svg)](https://threejs.org/)
 [![React](https://img.shields.io/badge/React-19-0ea5e9.svg)](https://react.dev/)
-![Rust](https://img.shields.io/badge/Rust%20WASM-R%20Beta%20Stable-dea584.svg)
+![Rust](https://img.shields.io/badge/Rust%20WASM-V1.5%20Stable-dea584.svg)
 
-**[Play Live Demo](https://minecraft-by-neon.ai.studio)** · **[Architecture & Diagrams](docs/ARCHITECTURE.md)** · **[Module Contracts](docs/CONTRACTS.md)** · **[Developer Guide](docs/DEVELOPMENT.md)** · **[Changelog](CHANGELOG.md)** · **[Contributing](CONTRIBUTING.md)**
+**[Play Live Demo](https://minecraft-by-gemini.ai.studio)** · **[Architecture & Diagrams](docs/ARCHITECTURE.md)** · **[Module Contracts](docs/CONTRACTS.md)** · **[Developer Guide](docs/DEVELOPMENT.md)** · **[Changelog](CHANGELOG.md)** · **[Contributing](CONTRIBUTING.md)**
 
 </div>
 
@@ -24,14 +24,14 @@
 An authentic, serious Minecraft Java Edition clone in the browser featuring **Vibrant Visuals (V2)** on **Three.js WebGPU / WebGL2 TSL** with **linear-calibrated Rayleigh/Mie sky, Beer-Lambert + Fresnel + Snell's Window water optics, 3-channel RGB colored block lighting**, **16K PBR + POM (`16384×16384`, 1024px/tile)** quadrant atlases with safe GPU/canvas fallback, **26 articulated cubic Blender `.glb` models (547,752 triangles)**, **MineAI v0.1 Proactive AI Foundation** (`/mineai`), **Sound Engine 2.0** (44 lossless FLAC tracks, 3D HRTF spatial audio, cave reverb & underwater filtering), true **4-neighbor Smooth Lighting**, **authentic block physics**, **upgraded Mob AI**, **procedural Underground Crypts, Alchemy & Brewing Stand (12 potions), two-phase Wither Boss (300 HP), and Adventure Quest Codex**, three playable dimensions (**Overworld**, **The Nether** with Soul Sand Valley, **The End** with the Ender Dragon), **5 World Generation Presets**, up to **512-chunk Ultra-Horizon LOD**, multi-threaded **Web Worker** Greedy Meshing + **Rust WASM**, **39 slash commands**, offline PWA, WebSocket multiplayer, PostgreSQL, and Google Maps Geo-Worlds.
 
 > [!NOTE]
-> **⚔️ Major Update `v4.1.0` — 16K PBR, 547.8K Triangles 3D, MineAI Teaser, Dungeons, Alchemy & Wither Boss!** Ships quadrant **16K PBR + POM (`16384×16384`)** textures, **26 ultra-detailed Blender `.glb` models (547,752 triangles)**, the **MineAI v0.1 Foundation** proactive AI teaser & telemetry core (`/mineai`), procedural Underground Trial Crypts (`/dungeon`), **Brewing Stand & Alchemy** (`/brew`), two-phase **Wither Boss (300 HP)** (`/wither`), and **Adventure Quest Codex (`Q`)** atop **Rust + WebAssembly (`mc_canary.wasm` ABI `10500`)**. See [CHANGELOG.md](CHANGELOG.md).
+> **⚡ Remaster `v4.5.0` — Minecraft 1.21.2 · Rust V1.5 Stable (`ABI 15000`) · Classic Pixel HUD · V2 Security!** All source files across `src/` and `canary-rust/` are decomposed into modules under 1,000 lines, wired to **18 new V1.5 compute exports** in `mc_canary.wasm` (chunk worldgen, UV LUT/RGBA, `.glb` parsing, redstone/sim ticks), paired with a **classic Java Edition 1.21.2 pixel HUD**, `strict: true` TypeScript, a **dual-cache Service Worker** (`stale-while-revalidate` for unhashed heavy media), optional CDN support (`VITE_ASSETS_BASE_URL`), and **V2 Security hardening**. See [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 ## Screenshots
 
-### Title Screen & Live 3D Panorama (v4.1.0 R Beta Stable)
-![Minecraft by Neon Title Screen](docs/screenshots/title-screen.png)
+### Title Screen & Live 3D Panorama (v4.5.0 Rust V1.5 Stable)
+![Minecraft by Gemini Title Screen](docs/screenshots/title-screen.png)
 
 ### Overworld — Vibrant Visuals, 16K PBR, Water Optics & Blender `.glb` Mobs
 ![Overworld Vibrant Visuals & Smooth Lighting](docs/screenshots/overworld-vibrant.png)
@@ -53,7 +53,7 @@ An authentic, serious Minecraft Java Edition clone in the browser featuring **Vi
 - **MineAI v0.1 Foundation — Proactive World Intelligence Teaser (`mineAi.ts`, `mineAiEngine.ts`, `MineAiModal.tsx`)**: ~1 Hz perception bus, zero-latency 8-situation proactive utility scorer, 32-event episodic memory ring buffer, playstyle profiler, autonomy guardrails (`observer` / `copilot` / `proactive_preview`), impulse sandbox, and Gemini Decision 2 bridge.
 - **Sound Engine 2.0 v1 Beta (24-bit / 192 kHz · 7.1 Surround + 32f 655 kHz Rust DSP)**: 44 lossless `.flac` tracks, 192 kHz true-stereo convolution reverb IRs, 7.1 Discrete / 7.1 HRTF + 58 Hz LFE sub-bass, wall occlusion raytracing, and underwater low-pass filtering.
 - **Distant Horizons Ultra-Horizon (Up to 512 Chunks / 8.2 km)**: `2..32` 100% pure full-detail voxel chunks + concentric multi-ring LOD (`distantHorizons.ts`) projecting terrain out to **512 chunks (~824,629 chunks)** in `<= 12` GPU draw calls with sky-matched Mie atmospheric haze and an `AdaptivePerformanceController`.
-- **Strict Bundle Discipline & Offline-Ready PWA**: Vite 8 / Rolldown code splitting keeps `vendor-firebase`, `vendor-maps`, multiplayer, and all modals strictly lazy-loaded on demand, while `public/sw.js` (`v4.1.0`) caches static assets for offline play.
+- **Strict Bundle Discipline & Dual-Cache PWA**: Vite 8 / Rolldown code splitting keeps `vendor-firebase`, `vendor-maps`, multiplayer, and all modals strictly lazy-loaded on demand, while `public/sw.js` (`v4.5.0`) splits the app shell cache from a persistent media cache (`stale-while-revalidate`) so version bumps never wipe ~49 MB of audio/models/textures.
 
 ### Gameplay, Physics, Mob AI & Full-Stack
 - **Authentic Minecraft Block Physics (`physics.ts`)**: Low-friction Ice gliding, Soul Sand slowdown, Cobweb snare & MLG fall negation, Hay Bale (`-80%`) and Bed (`-50%` + bounce) fall cushioning, sprint-jump forward impulse, pitch-directed underwater sprint-swimming, and smooth exact slab/stair step-up.
@@ -92,7 +92,7 @@ An authentic, serious Minecraft Java Edition clone in the browser featuring **Vi
 | Photo Mode (Sun, Weather, FOV, LUTs, Shaders) | `F4` |
 | Cinematic Mode (Hide HUD) | `F1` |
 | Instant PNG Screenshot | `F2` |
-| Debug Overlay v4.1.0 R Beta (FPS, sparkline, chunks, Rust WASM, WebGPU/WebGL2) | `F3` |
+| Debug Overlay v4.5.0 Remaster (FPS, sparkline, chunks, Rust V1.5 WASM, WebGPU/WebGL2) | `F3` |
 | Camera (1st / 3rd Person) | `F5` |
 | Zoom | `Z` or `C` |
 | Mute Audio | `N` |
@@ -155,7 +155,7 @@ docker compose up --build
 
 ### Verification & Benchmarks
 ```bash
-npm run check:all   # Full quality gate: TypeScript, 258 tests, Firestore rules, benchmark, build, bundle budgets, PWA/SEO & v4.1.0/command parity
+npm run check:all   # Full quality gate: TypeScript strict, tests, Firestore rules, benchmark, build, bundle budgets, PWA/SEO & v4.5.0/command parity
 npm run check       # CI gate: TypeScript, Firestore rules, all unit & HTTP/WS tests, production build
 npm test            # Run all 258 unit & live HTTP/WebSocket integration tests (node:test via tsx)
 npm run bench       # Run deterministic Voxel World, Greedy Mesher & Minimap throughput benchmarks

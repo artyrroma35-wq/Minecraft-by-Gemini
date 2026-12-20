@@ -20,7 +20,7 @@ test('computeChunkCoords maps positive and negative world coordinates to chunk a
 
 test('formatScreenshotFilename generates deterministic timestamped PNG filename', () => {
   const dt = new Date(2026, 10, 28, 9, 5, 7);
-  assert.equal(formatScreenshotFilename(dt), 'minecraft-neon-20261128-090507.png');
+  assert.equal(formatScreenshotFilename(dt), 'minecraft-gemini-20261128-090507.png');
 });
 
 test('getChatAutocompleteSuggestions filters slash commands accurately', () => {

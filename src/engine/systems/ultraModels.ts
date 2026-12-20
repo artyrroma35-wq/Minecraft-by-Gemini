@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import {
   planSpawnUltraProps,
+  resolveAssetUrl,
   ULTRA_3D_MODELS,
   type MinecraftGlbModelId,
   type UltraModelSpec,
@@ -55,25 +56,58 @@ interface PlacedMinecraftProp {
 
 const _box = new THREE.Box3();
 
-function calibrateGlbPbr(obj: THREE.Object3D): void {
+function isEmissiveStdMat(std: THREE.MeshStandardMaterial | null | undefined): boolean {
+  return Boolean(std?.emissive && (std.emissive.r > 0.05 || std.emissive.g > 0.05 || std.emissive.b > 0.05));
+}
+
+function getCanonicalMaterialKey(std: THREE.MeshStandardMaterial, useVertexColors: boolean): string {
+  const c = std.color ? `${std.color.r.toFixed(3)},${std.color.g.toFixed(3)},${std.color.b.toFixed(3)}` : 'none';
+  const e = std.emissive ? `${std.emissive.r.toFixed(3)},${std.emissive.g.toFixed(3)},${std.emissive.b.toFixed(3)}` : 'none';
+  const mapId = std.map ? std.map.uuid : 'nomap';
+  return [
+    useVertexColors ? 1 : 0,
+    c,
+    e,
+    (std.emissiveIntensity ?? 1).toFixed(2),
+    (std.roughness ?? 0.85).toFixed(2),
+    (std.metalness ?? 0).toFixed(2),
+    (std.envMapIntensity ?? 0.55).toFixed(2),
+    std.transparent ? 1 : 0,
+    (std.opacity ?? 1).toFixed(2),
+    std.side,
+    mapId,
+  ].join('|');
+}
+
+function calibrateGlbPbr(
+  obj: THREE.Object3D,
+  sharedMaterials: Map<string, THREE.MeshStandardMaterial>,
+): void {
   obj.traverse((node) => {
     const mesh = node as THREE.Mesh;
     if (!mesh.isMesh) return;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    if (mesh.geometry && !mesh.geometry.boundingSphere) {
+      mesh.geometry.computeBoundingSphere();
+    }
+    mesh.frustumCulled = true;
+
+    const useVertexColors = Boolean(mesh.geometry?.getAttribute('color'));
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const nextMats: THREE.Material[] = [];
+    let anyEmissive = false;
+
     for (const m of mats) {
       if (!m) continue;
       const std = m as THREE.MeshStandardMaterial;
-      if (mesh.geometry?.getAttribute('color')) {
+      if (useVertexColors) {
         std.vertexColors = true;
       }
       if (typeof std.envMapIntensity === 'number') {
         std.envMapIntensity = 0.55;
       }
-      const hasEmissive =
-        std.emissive && (std.emissive.r > 0.05 || std.emissive.g > 0.05 || std.emissive.b > 0.05);
+      const hasEmissive = isEmissiveStdMat(std);
       if (hasEmissive) {
+        anyEmissive = true;
         std.emissiveIntensity = Math.max(std.emissiveIntensity ?? 1.0, 1.25);
       } else {
         // Keep organic mob/wood surfaces authentically matte instead of glossy toy plastic
@@ -91,7 +125,29 @@ function calibrateGlbPbr(obj: THREE.Object3D): void {
           }
         }
       }
+
+      // Deduplicate identical PBR materials across all 26 GLB templates (338 -> ~13 shared materials)
+      const key = getCanonicalMaterialKey(std, useVertexColors);
+      const cached = sharedMaterials.get(key);
+      if (cached) {
+        if (cached !== std) {
+          std.dispose();
+        }
+        nextMats.push(cached);
+      } else {
+        sharedMaterials.set(key, std);
+        nextMats.push(std);
+      }
     }
+
+    if (Array.isArray(mesh.material)) {
+      mesh.material = nextMats;
+    } else if (nextMats[0]) {
+      mesh.material = nextMats[0];
+    }
+
+    mesh.castShadow = !anyEmissive;
+    mesh.receiveShadow = !anyEmissive;
   });
 }
 
@@ -118,6 +174,7 @@ export class UltraModelSystem {
   private readonly group = new THREE.Group();
   private readonly loader = new GLTFLoader();
   private readonly templates = new Map<MinecraftGlbModelId, LoadedGlbTemplate>();
+  private readonly sharedMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private readonly props: PlacedMinecraftProp[] = [];
   private readonly scene: THREE.Scene;
   private readonly onStatusChange?: () => void;
@@ -208,8 +265,13 @@ export class UltraModelSystem {
     cloned.traverse((node) => {
       const mesh = node as THREE.Mesh;
       if (mesh.isMesh) {
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        const std = !Array.isArray(mesh.material)
+          ? (mesh.material as THREE.MeshStandardMaterial)
+          : null;
+        const emissive = isEmissiveStdMat(std);
+        mesh.castShadow = !emissive;
+        mesh.receiveShadow = !emissive;
+        mesh.frustumCulled = true;
         if (mesh.material && !Array.isArray(mesh.material)) {
           meshes.push(mesh);
           baseMaterials.push(mesh.material);
@@ -262,13 +324,13 @@ export class UltraModelSystem {
     if (this.templates.has(spec.id) || this.disposed) return Promise.resolve();
     return new Promise((resolve) => {
       this.loader.load(
-        spec.url,
+        resolveAssetUrl(spec.url),
         (gltf) => {
           if (this.disposed) {
             resolve();
             return;
           }
-          calibrateGlbPbr(gltf.scene);
+          calibrateGlbPbr(gltf.scene, this.sharedMaterials);
           const triangles = countSceneTriangles(gltf.scene);
           this.templates.set(spec.id, { spec, scene: gltf.scene, triangles });
           this.loadedCount = this.templates.size;
@@ -313,7 +375,9 @@ export class UltraModelSystem {
         await Promise.all(
           batch.map(async (spec) => {
             await this.loadSingleGlb(spec);
-            onProgress?.(this.loadedCount, total);
+            if (!this.disposed) {
+              onProgress?.(this.loadedCount, total);
+            }
           }),
         );
         // Yield one animation frame between batches so progress bar paints smoothly at 60 FPS
@@ -325,7 +389,9 @@ export class UltraModelSystem {
           }
         });
       }
-      onProgress?.(this.loadedCount, total);
+      if (!this.disposed) {
+        onProgress?.(this.loadedCount, total);
+      }
     })();
 
     return this.preloadPromise;
@@ -430,10 +496,12 @@ export class UltraModelSystem {
         const mesh = node as THREE.Mesh;
         if (!mesh.isMesh) return;
         mesh.geometry?.dispose();
-        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        for (const m of mats) m?.dispose();
       });
     }
+    for (const mat of this.sharedMaterials.values()) {
+      mat.dispose();
+    }
+    this.sharedMaterials.clear();
     this.templates.clear();
     this.scene.remove(this.group);
   }

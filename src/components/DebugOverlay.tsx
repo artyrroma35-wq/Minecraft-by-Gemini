@@ -93,13 +93,13 @@ export const DebugOverlay = memo(function DebugOverlay({
   const mineAiStatus =
     typeof window !== 'undefined' ? window.__MINE_AI__?.getStatus() ?? null : null;
   const leftLines: string[] = [
-    `Minecraft v4.1.0 R Beta Stable (${hud.mode === 'creative' ? 'Творческий' : 'Выживание'} · ${diffCfg.labelRu})`,
+    `Minecraft 1.21.2 · v4.5.0 Remaster (${hud.mode === 'creative' ? 'Творческий' : 'Выживание'} · ${diffCfg.labelRu})`,
     liveFps > 0
       ? `${liveFps} FPS (${liveMs.toFixed(1)} ms) · ${backendBadge}${perf ? ` · DPR ${perf.pixelRatio.toFixed(2)}` : ''}`
       : `FPS: измерение... · ${backendBadge}`,
     canaryStatus?.ready
-      ? `R Beta Rust WASM (Stable): ABI ${canaryStatus.version} · тиков: ${canaryStatus.ticks} · чанков: ${canaryStatus.renderedChunks}`
-      : 'R Beta Rust WASM: загрузка…',
+      ? `Rust V1.5 Stable (WASM): ABI ${canaryStatus.version} · тиков: ${canaryStatus.ticks} · чанков: ${canaryStatus.renderedChunks} · wg: ${canaryStatus.v15ChunksGenerated}`
+      : 'Rust V1.5 Stable (WASM): загрузка…',
     mineAiStatus
       ? `MineAI v0.1 Foundation: ${mineAiStatus.autonomy} · стиль: ${mineAiStatus.dominantPlaystyle} · импульсов: ${mineAiStatus.signalCount}`
       : 'MineAI v0.1 Foundation: инициализация…',

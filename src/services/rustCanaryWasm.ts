@@ -1,3 +1,5 @@
+import { resolveAssetUrl } from '../game/ultraAssets';
+
 export interface RustCanaryExports extends WebAssembly.Exports {
   memory: WebAssembly.Memory;
   canary_version(): number;
@@ -147,6 +149,26 @@ export interface RustCanaryExports extends WebAssembly.Exports {
   rust_mesh_light_grids_computed(): number;
   rust_mesh_vertices_built(): number;
   rust_mesh_indices_built(): number;
+
+  // Rust V1.5 Stable Compute Kernel C-ABI exports (ABI 15000)
+  rust_worldgen_generate_chunk(seed: number, dim: number, cx: number, cz: number): number;
+  rust_worldgen_out_ptr(): number;
+  rust_worldgen_biome_ptr(): number;
+  rust_worldgen_chunks_generated(): number;
+  rust_tex_compute_uv_lut(tilesPerRow: number, padFraction: number): number;
+  rust_tex_uv_lut_ptr(): number;
+  rust_tex_generate_tile_rgba(tileId: number, size: number): number;
+  rust_tex_out_ptr(): number;
+  rust_tex_tiles_processed(): number;
+  rust_glb_upload_ptr(byteLen: number): number;
+  rust_glb_parse_model(byteLen: number): number;
+  rust_glb_last_triangles(): number;
+  rust_glb_last_parts(): number;
+  rust_glb_models_parsed(): number;
+  rust_sim_step_tick(dt: number): number;
+  rust_sim_ticks(): number;
+  rust_sim_dirty_count(): number;
+  rust_sim_redstone_eval(powerIn: number, distance: number): number;
 }
 
 export interface RustCanaryMeshStats {
@@ -183,6 +205,10 @@ export interface RustCanaryStatus {
   liveLightGridsComputed: number;
   liveVerticesBuilt: number;
   liveIndicesBuilt: number;
+  v15ChunksGenerated: number;
+  v15TilesProcessed: number;
+  v15GlbModelsParsed: number;
+  v15SimTicks: number;
   error: string | null;
 }
 
@@ -202,9 +228,34 @@ export function hashSeedStringToU32(seed: string | number): number {
 export class RustCanaryKernel {
   public readonly ready = true;
   public readonly raw: RustCanaryExports;
+  private cachedBuffer: ArrayBufferLike | null = null;
+  private cachedU8: Uint8Array | null = null;
+  private cachedF32: Float32Array | null = null;
 
   constructor(exports: RustCanaryExports) {
     this.raw = exports;
+  }
+
+  /** Returns a Uint8Array view over WASM linear memory, refreshed only when memory grows. */
+  public getMemoryU8(): Uint8Array {
+    const buf = this.raw.memory.buffer;
+    if (!this.cachedU8 || this.cachedBuffer !== buf) {
+      this.cachedBuffer = buf;
+      this.cachedU8 = new Uint8Array(buf);
+      this.cachedF32 = new Float32Array(buf);
+    }
+    return this.cachedU8;
+  }
+
+  /** Returns a Float32Array view over WASM linear memory, refreshed only when memory grows. */
+  public getMemoryF32(): Float32Array {
+    const buf = this.raw.memory.buffer;
+    if (!this.cachedF32 || this.cachedBuffer !== buf) {
+      this.cachedBuffer = buf;
+      this.cachedU8 = new Uint8Array(buf);
+      this.cachedF32 = new Float32Array(buf);
+    }
+    return this.cachedF32;
   }
 
   version(): number {
@@ -312,6 +363,58 @@ export class RustCanaryKernel {
     return this.raw.canary_mob_soa_step(mobCount, ticks) >>> 0;
   }
 
+  // --- Rust V1.5 Stable Compute Kernel (ABI 15000) ---
+
+  generateChunkV15(
+    seed: string | number,
+    dim: 0 | 1 | 2,
+    cx: number,
+    cz: number,
+  ): { nonAir: number; blocks: Uint8Array; biomes: Uint8Array } {
+    const nonAir = this.raw.rust_worldgen_generate_chunk(hashSeedStringToU32(seed), dim, cx | 0, cz | 0) >>> 0;
+    const mem = this.getMemoryU8();
+    const outPtr = this.raw.rust_worldgen_out_ptr() >>> 0;
+    const biomePtr = this.raw.rust_worldgen_biome_ptr() >>> 0;
+    return {
+      nonAir,
+      blocks: mem.subarray(outPtr, outPtr + 16_384),
+      biomes: mem.subarray(biomePtr, biomePtr + 256),
+    };
+  }
+
+  computeTextureUvLutV15(tilesPerRow = 16, padFraction = 0): Float32Array {
+    const tileCount = this.raw.rust_tex_compute_uv_lut(tilesPerRow >>> 0, padFraction) >>> 0;
+    const ptr = this.raw.rust_tex_uv_lut_ptr() >>> 0;
+    const f32Idx = ptr >>> 2;
+    return this.getMemoryF32().subarray(f32Idx, f32Idx + tileCount * 4);
+  }
+
+  generateTileRgbaV15(tileId: number, size = 16): Uint8Array {
+    const byteLen = this.raw.rust_tex_generate_tile_rgba(tileId >>> 0, size >>> 0) >>> 0;
+    const ptr = this.raw.rust_tex_out_ptr() >>> 0;
+    return this.getMemoryU8().subarray(ptr, ptr + byteLen);
+  }
+
+  parseGlbModelV15(glbBytes: Uint8Array): { triangles: number; parts: number } {
+    const len = glbBytes.byteLength >>> 0;
+    if (len === 0) return { triangles: 0, parts: 0 };
+    const ptr = this.raw.rust_glb_upload_ptr(len) >>> 0;
+    const mem = this.getMemoryU8();
+    if (ptr === 0 || ptr + len > mem.byteLength) return { triangles: 0, parts: 0 };
+    mem.set(glbBytes, ptr);
+    const triangles = this.raw.rust_glb_parse_model(len) >>> 0;
+    const parts = this.raw.rust_glb_last_parts() >>> 0;
+    return { triangles, parts };
+  }
+
+  stepSimTickV15(dt: number): number {
+    return this.raw.rust_sim_step_tick(dt) >>> 0;
+  }
+
+  evalRedstoneV15(powerIn: number, distance: number): number {
+    return this.raw.rust_sim_redstone_eval(powerIn >>> 0, distance >>> 0) >>> 0;
+  }
+
   getStatus(): RustCanaryStatus {
     return {
       ready: true,
@@ -340,6 +443,10 @@ export class RustCanaryKernel {
       liveLightGridsComputed: this.raw.rust_mesh_light_grids_computed() >>> 0,
       liveVerticesBuilt: this.raw.rust_mesh_vertices_built() >>> 0,
       liveIndicesBuilt: this.raw.rust_mesh_indices_built() >>> 0,
+      v15ChunksGenerated: this.raw.rust_worldgen_chunks_generated() >>> 0,
+      v15TilesProcessed: this.raw.rust_tex_tiles_processed() >>> 0,
+      v15GlbModelsParsed: this.raw.rust_glb_models_parsed() >>> 0,
+      v15SimTicks: this.raw.rust_sim_ticks() >>> 0,
       error: null,
     };
   }
@@ -426,6 +533,10 @@ function publishGlobalHandle(): void {
         liveLightGridsComputed: 0,
         liveVerticesBuilt: 0,
         liveIndicesBuilt: 0,
+        v15ChunksGenerated: 0,
+        v15TilesProcessed: 0,
+        v15GlbModelsParsed: 0,
+        v15SimTicks: 0,
         error: loadError,
       };
     },
@@ -465,9 +576,10 @@ export function loadRustCanaryWasm(url = '/wasm/mc_canary.wasm'): Promise<RustCa
   loadPromise = (async () => {
     try {
       let instance: WebAssembly.Instance;
-      const response = await fetch(url);
+      const resolvedUrl = resolveAssetUrl(url);
+      const response = await fetch(resolvedUrl);
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status} loading ${url}`);
+        throw new Error(`HTTP ${response.status} loading ${resolvedUrl}`);
       }
       const contentType = response.headers.get('content-type') ?? '';
       if (typeof WebAssembly.instantiateStreaming === 'function' && contentType.includes('application/wasm')) {

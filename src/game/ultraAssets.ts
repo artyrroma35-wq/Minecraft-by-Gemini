@@ -1,3 +1,52 @@
+/**
+ * Resolves a local asset path (e.g. `/assets/models/pig.glb`) against the optional
+ * `VITE_ASSETS_BASE_URL` CDN origin. Validates the configured base URL so only
+ * `http://`, `https://`, or safe single-slash relative prefixes are accepted, and
+ * falls back to the local path when unset or invalid.
+ */
+function sanitizeAssetBaseUrl(rawBase: string | undefined): string {
+  if (!rawBase) return '';
+  const trimmed = rawBase.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  // Allow single-slash relative path prefix (reject protocol-relative `//host`)
+  if (trimmed.startsWith('/')) {
+    return trimmed.startsWith('//') ? '' : trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return '';
+    }
+    if (parsed.username || parsed.password) {
+      return '';
+    }
+    return trimmed;
+  } catch {
+    return '';
+  }
+}
+
+export function resolveAssetUrl(path: string, baseOverride?: string): string {
+  if (!path) return path;
+  if (/^https?:\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
+    return path;
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(path) || path.startsWith('//')) {
+    return '';
+  }
+  const envBase =
+    baseOverride !== undefined
+      ? baseOverride
+      : typeof import.meta !== 'undefined' &&
+          (import.meta as { env?: Record<string, string | undefined> }).env
+        ? (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_ASSETS_BASE_URL
+        : undefined;
+  const base = sanitizeAssetBaseUrl(envBase);
+  if (!base) return path;
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${normalizedPath}`;
+}
+
 export interface UltraAssetPrefs {
   enable4kTextures: boolean;
   enableUltraModels: boolean;

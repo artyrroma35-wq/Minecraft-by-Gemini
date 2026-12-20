@@ -1,6 +1,16 @@
 # Changelog
 
-Все значимые изменения проекта **Minecraft by Neon** документируются в этом файле.
+Все значимые изменения проекта **Minecraft by Gemini** документируются в этом файле.
+
+## [4.5.0] — 2026-12-19 (Ремастер · Minecraft 1.21.2 · Rust V1.5 Stable · V2 Security)
+
+> **⚡ Ремастер `v4.5.0`!** Выполнена декомпозиция всех модулей больше 1000 строк в `src/` и `canary-rust/`, подключён **Rust V1.5 Stable (`mc_canary.wasm` ABI `15000`)** с 18 новыми compute-экспортами (`worldgen`, `tex`, `glb`, `sim`), переработан **классический пиксельный HUD Minecraft Java 1.21.2**, включён `strict: true` в TypeScript, обновлены `Dockerfile` / `package.json` (`node server.ts`, Node `>=22.18.0`), внедрён двухконтурный `public/sw.js` (`stale-while-revalidate` для ~49 МБ медиа), поддержка `VITE_ASSETS_BASE_URL` и усиленная безопасность **V2 Security**.
+
+### Фиксы по итогам код-ревью и полного QA
+- **Внешние ассеты (`VITE_ASSETS_BASE_URL`)**: `resolveAssetUrl()` подключён во все реальные загрузчики (`audioParts/methods01.ts`, `systems/ultraModels.ts`, `texturesParts/texPbrLoader.ts`, `ktx2Support.ts`, `services/rustCanaryWasm.ts`), добавлена валидация схемы URL (блокировка `javascript:`, `data:`, `//host`, userinfo) и unit-тесты.
+- **Устойчивость 16K/8K PBR**: в `texPbrLoader.ts` добавлены `try/finally` для гарантированного освобождения `ImageBitmap`, защита от unhandled promise rejections при параллельной загрузке и корректный фоллбэк при недоступности квадрантов.
+- **Rust WASM & Lifecycle**: проверка границ буфера перед `mem.set()` в `parseGlbModelV15()`, защита `onProgress` после `dispose()` в `UltraModelSystem`, удаление неиспользуемого импорта `Timestamp` в `multiplayerClient.ts`.
+- **UI и брендинг**: убрана вспышка `512 PBR · 0/26 GLB` на экране загрузки (теперь стартует с `16K PBR`), префикс скриншотов синхронизирован на `minecraft-gemini-*` в TS и Rust (`debugHud.ts` / `debug_hud.rs`).
 
 ## [4.1.0] — 2026-12-18 (Подземелья, Алхимия, Иссушитель и Чистое Ядро)
 

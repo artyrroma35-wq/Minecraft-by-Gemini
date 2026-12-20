@@ -28,6 +28,9 @@ export const requireAuth = async (
     if (!decodedToken || typeof decodedToken.uid !== 'string' || !decodedToken.uid) {
       return res.status(401).json({ error: 'Unauthorized: Invalid token claims' });
     }
+    if (decodedToken.email && decodedToken.email_verified === false) {
+      return res.status(403).json({ error: 'Forbidden: Verified email required' });
+    }
     req.user = decodedToken;
     next();
   } catch (error: unknown) {

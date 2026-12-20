@@ -36,7 +36,7 @@ pub fn format_screenshot_filename(
     minute: u8,
     second: u8,
 ) -> String {
-    format!("minecraft-neon-{year:04}{month:02}{day:02}-{hour:02}{minute:02}{second:02}.png")
+    format!("minecraft-gemini-{year:04}{month:02}{day:02}-{hour:02}{minute:02}{second:02}.png")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -191,7 +191,7 @@ mod tests {
             compute_chunk_coords(-1.2, 16.5),
             ChunkCoords { cx: -1, cz: 1, local_x: 14, local_z: 0 }
         );
-        assert_eq!(format_screenshot_filename(2026, 12, 15, 9, 5, 3), "minecraft-neon-20261215-090503.png");
+        assert_eq!(format_screenshot_filename(2026, 12, 15, 9, 5, 3), "minecraft-gemini-20261215-090503.png");
         let sugg = get_chat_autocomplete_suggestions("/sh", 5);
         assert_eq!(sugg[0].command, "/shader");
         let h = vec!["/day".into(), "/heal".into()];

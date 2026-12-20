@@ -1,5 +1,5 @@
 /**
- * Minecraft by Neon — 16K Ultra PBR + POM Quadrant Atlas Builder (16384×16384, 1024px/tile)
+ * Minecraft by Gemini — 16K Ultra PBR + POM Quadrant Atlas Builder (16384×16384, 1024px/tile)
  *
  * Splits the 8K Poly Haven CC0 PBR master atlases (8192×8192, 512px/tile, 16×16 grid)
  * into active 8192×8192 16K quadrants (1024×1024 px per block tile) using FFmpeg SIMD

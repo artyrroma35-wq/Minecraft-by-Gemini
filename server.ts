@@ -26,6 +26,7 @@ import {
   parseWaypointBody,
 } from './src/services/cloudSavesValidation.ts';
 import { parseDecisionEvaluateBody } from './src/services/geminiDecisions.ts';
+import { hasDangerousObjectKeys } from './src/utils/safeUrl.ts';
 
 // Lazy-load heavy server SDKs (firebase-admin, drizzle-orm/pg, @google/genai) on first API hit
 // so Express binds port 3000 in <200ms instead of blocking container startup healthchecks.
@@ -236,6 +237,10 @@ export async function createMinecraftServer(options: CreateServerOptions = {}) {
   );
 
   app.get('/api/maps/environment', mapsEnvironmentLimiter.middleware, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!isAllowedRequestOrigin(req)) {
+      return res.status(403).json({ error: 'Forbidden origin' });
+    }
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
@@ -656,10 +661,12 @@ export async function createMinecraftServer(options: CreateServerOptions = {}) {
         callback(false, 403, 'Forbidden origin');
         return;
       }
-      const forwarded = typeof info.req.headers['x-forwarded-for'] === 'string'
-        ? info.req.headers['x-forwarded-for'].split(',')[0].trim()
-        : '';
-      const ip = (forwarded || info.req.socket?.remoteAddress || 'unknown').slice(0, 64);
+      // Behind a single trusted reverse proxy (trust proxy = 1), take the right-most appended hop
+      // so clients cannot spoof X-Forwarded-For prefixes to bypass per-IP limits.
+      const xffParts = typeof info.req.headers['x-forwarded-for'] === 'string'
+        ? info.req.headers['x-forwarded-for'].split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+      const ip = (xffParts[xffParts.length - 1] || info.req.socket?.remoteAddress || 'unknown').slice(0, 64);
       const count = wsConnectionsByIp.get(ip) ?? 0;
       if (count >= WS_MAX_CONNECTIONS_PER_IP) {
         callback(false, 429, 'Too many connections');
@@ -670,10 +677,10 @@ export async function createMinecraftServer(options: CreateServerOptions = {}) {
   });
 
   wss.on('connection', (ws, req) => {
-    const forwarded = typeof req.headers['x-forwarded-for'] === 'string'
-      ? req.headers['x-forwarded-for'].split(',')[0].trim()
-      : '';
-    const ip = (forwarded || req.socket?.remoteAddress || 'unknown').slice(0, 64);
+    const xffParts = typeof req.headers['x-forwarded-for'] === 'string'
+      ? req.headers['x-forwarded-for'].split(',').map((s) => s.trim()).filter(Boolean)
+      : [];
+    const ip = (xffParts[xffParts.length - 1] || req.socket?.remoteAddress || 'unknown').slice(0, 64);
     wsConnectionsByIp.set(ip, (wsConnectionsByIp.get(ip) ?? 0) + 1);
 
     const session: ClientSession = {
@@ -711,7 +718,11 @@ export async function createMinecraftServer(options: CreateServerOptions = {}) {
       } catch {
         return;
       }
-      if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') return;
+      if (!msg || typeof msg !== 'object' || Array.isArray(msg) || typeof msg.type !== 'string') return;
+      if (hasDangerousObjectKeys(msg)) {
+        ws.close(1008, 'Invalid payload');
+        return;
+      }
 
       if (msg.type === 'ping') {
         const ts = typeof msg.ts === 'number' && Number.isFinite(msg.ts) ? msg.ts : now;

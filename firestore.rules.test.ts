@@ -263,6 +263,7 @@ test('Firestore rules enforce strict per-user ownership, zero cross-doc rule rea
   assert.ok(!rulesText.includes('existing().isPublic == true'), 'Must never expose cross-user public room listing');
   assert.ok(!rulesText.includes('isRoomMember('), 'Must not grant non-owner room member access or perform extra exists() reads');
   assert.ok(!rulesText.includes('allow list: if isSignedIn();'), 'Must never allow blanket list reads');
+  assert.ok(rulesText.includes('existsAfter('), 'Must verify parent room existsAfter on subcollection creates');
 
   // Every collection in blueprint must be under /users/{userId} and have a matching rule block
   for (const colPath of Object.keys(blueprint.firestore)) {
@@ -271,7 +272,7 @@ test('Firestore rules enforce strict per-user ownership, zero cross-doc rule rea
     assert.ok(rulesText.includes(`match /${leaf}`), `Missing rule block for ${colPath}`);
   }
 
-  // Verify composite indexes cover rooms, blocks (asc + desc), and messages
+  // Verify composite indexes cover rooms, blocks (DESC for tail + older history), and messages
   const byGroup = new Map<string, number>();
   for (const idx of indexes.indexes) {
     byGroup.set(idx.collectionGroup, (byGroup.get(idx.collectionGroup) ?? 0) + 1);
@@ -279,6 +280,12 @@ test('Firestore rules enforce strict per-user ownership, zero cross-doc rule rea
     assert.ok(hasNameTieBreaker, `Composite index for ${idx.collectionGroup} should include __name__ for deterministic pagination`);
   }
   assert.ok((byGroup.get('rooms') ?? 0) >= 1, 'Expected composite index for rooms');
-  assert.ok((byGroup.get('blocks') ?? 0) >= 2, 'Expected composite indexes for blocks (asc history + desc tail)');
+  assert.ok((byGroup.get('blocks') ?? 0) >= 1, 'Expected composite index for blocks (desc tail + older history)');
+  const blocksDesc = indexes.indexes.find(
+    (idx) =>
+      idx.collectionGroup === 'blocks' &&
+      idx.fields.some((f) => f.fieldPath === 'updatedAt' && f.order === 'DESCENDING'),
+  );
+  assert.ok(blocksDesc, 'Expected DESCENDING updatedAt composite index for blocks');
   assert.ok((byGroup.get('messages') ?? 0) >= 1, 'Expected composite index for messages');
 });

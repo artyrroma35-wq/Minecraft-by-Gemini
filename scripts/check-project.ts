@@ -153,7 +153,7 @@ function main(): void {
   runStep('4/6 Voxel Engine Benchmark', 'npm run bench');
   runStep('5/6 Production Vite Build', 'npm run build');
   verifyBuildBudgetsAndHygiene();
-  console.log('\n✅ All 6/6 Minecraft by Neon project checks passed!\n');
+  console.log('\n✅ All 6/6 Minecraft by Gemini project checks passed!\n');
 }
 
 main();
